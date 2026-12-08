@@ -60,6 +60,7 @@ h2{font-size:clamp(30px,5vw,40px)}h3{font-size:22px}
 .tabs a svg{width:18px;height:18px}
 .tabs a[aria-current]{color:var(--ink);border-color:var(--ac)}
 @media(max-width:760px){
+ .top{backdrop-filter:none;background:var(--bg)}
  .top .tabs{position:fixed;bottom:0;left:0;right:0;background:var(--s1);border-top:1px solid var(--ln);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;gap:0}
  .tabs a{flex-direction:column;gap:2px;font-size:11px;padding:6px 4px;border:0;flex:1;min-height:52px;justify-content:center}
  .tabs a svg{width:22px;height:22px}
@@ -1108,7 +1109,7 @@ async function rPush(){
  const info=$('#pushInfo'),on=$('#pushOn'),te=$('#pushTest');if(!info)return;
  const P=cfg().push||{};$('#pp_vespera').checked=P.vespera!==false;$('#pp_dia').checked=P.dia!==false;$('#pp_pend').checked=P.pend!==false;
  const hs=$('#pp_hora');if(!hs.options.length)hs.innerHTML=Array.from({length:15},(_,i)=>{const h=pad(i+7)+':00';return `<option>${h}</option>`}).join('');hs.value=P.hora||'10:00';
- if(!pushOK()){on.style.display='none';te.style.display='none';info.textContent=isIOS&&!standalone?'No iPhone, os avisos só funcionam no app da tela inicial: no Safari, toque em Compartilhar → Adicionar à Tela de Início e abra por lá.':'Este navegador não aceita avisos.';return}
+ if(!pushOK()||(isIOS&&!standalone)){on.style.display='none';te.style.display='none';info.textContent=isIOS&&!standalone?'No iPhone, os avisos só funcionam com o Bookou instalado como app. No Safari: Compartilhar → Adicionar à Tela de Início, com "Abrir como App Web" ligado. Depois abra pelo ícone.':'Este navegador não aceita avisos.';return}
  let sub=null;try{const r=swReg||await navigator.serviceWorker.getRegistration();sub=r&&await r.pushManager.getSubscription()}catch(e){}
  const ok=Notification.permission==='granted'&&sub;
  on.textContent=ok?'Avisos ativos neste aparelho':'Ativar avisos';on.disabled=!!ok;te.style.display=ok?'':'none';
