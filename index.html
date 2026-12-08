@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gabre DJ · Agenda</title>
+<meta name="theme-color" content="#170c12">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script src="/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bastidor de DJ — direto, noturno, prático.
+   IDEA: o ingresso/flyer da próxima festa e a cue sheet do booth.
+   PICTURE: a próxima gig como um ingresso destacável, com contagem regressiva.
+   COLOUR+TYPE: vinho quase preto, osso, coral; Big Shoulders para números e títulos, Inter no texto.
+   LAYOUT: cabeçalho fino, abas (embaixo no celular), painéis em coluna única que abrem em grade no desktop. */
+:root{color-scheme:dark;--bg:#170c12;--s1:#22121b;--s2:#2d1924;--ln:#432836;--ink:#f6eee6;--mu:#b9a2a3;--ac:#ff6a3d;--ac2:#ffd2c2;
+--c-consulta:#b9a4ff;--c-proposta:#6fc3ff;--c-confirmado:#4fd18b;--c-realizado:#e8ded3;--c-cancelado:#7d6670;--hd:'Big Shoulders Display',Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--ac2)}
+h1,h2,h3{font-family:var(--hd);font-weight:800;line-height:1.05;margin:0;letter-spacing:.01em;text-wrap:balance}
+h2{font-size:clamp(30px,5vw,40px)}h3{font-size:22px}
+.mu{color:var(--mu)}.sm{font-size:13px}.nw{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--ln)}
+.top-in{max-width:1180px;margin:auto;display:flex;align-items:center;gap:14px;padding:10px max(4vw,14px)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.brand b{font-family:var(--hd);font-size:26px;font-weight:800;letter-spacing:.02em}
+.disc{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,var(--ac) 0 18%,#0b0609 19% 23%,#3a2330 24% 30%,#0b0609 31% 100%);box-shadow:inset 0 0 0 1px #5a3a48;animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sync{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mu);margin-left:auto}
+.sync i{width:8px;height:8px;border-radius:50%;background:#7d6670}
+.sync[data-s=ok] i{background:var(--c-confirmado)}.sync[data-s=err] i{background:var(--ac)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--ln);background:var(--s2);cursor:pointer;font-weight:600;font-size:15px;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:#6a4555}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#1a0b08}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.btn.dng{color:#ff8f7a;border-color:#6b2e2a;background:transparent}
+:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
+.tabs{max-width:1180px;margin:auto;display:flex;gap:4px;padding:0 max(4vw,14px)}
+.tabs a{display:flex;align-items:center;gap:8px;padding:10px 14px;color:var(--mu);text-decoration:none;font-weight:600;font-size:15px;border-bottom:2px solid transparent}
+.tabs a svg{width:18px;height:18px}
+.tabs a[aria-current]{color:var(--ink);border-color:var(--ac)}
+@media(max-width:760px){
+ .top .tabs{position:fixed;bottom:0;left:0;right:0;background:var(--s1);border-top:1px solid var(--ln);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;gap:0}
+ .tabs a{flex-direction:column;gap:2px;font-size:11px;padding:6px 4px;border:0;flex:1;min-height:52px;justify-content:center}
+ .tabs a svg{width:22px;height:22px}
+ .tabs a[aria-current]{color:var(--ac)}
+ .brand b{font-size:22px}.top .addtop span{display:none}
+}
+</style>
+<header class="top">
+ <div class="top-in">
+  <a class="brand" href="#inicio"><span class="disc" aria-hidden="true"></span><b>Gabre DJ</b></a>
+  <span class="sync" id="sync" data-s="wait"><i></i><span>Conectando…</span></span>
+  <button class="btn pri addtop" id="addTop" aria-label="Nova gig">+ <span>Nova gig</span></button>
+ </div>
+ <nav class="tabs" id="tabs">
+  <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</a>
+  <a href="#agenda" data-v="agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agenda</a>
+  <a href="#gigs" data-v="gigs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>Gigs</a>
+  <a href="#grana" data-v="grana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M16 12.5h2M2 10h20"/></svg>Grana</a>
+  <a href="#casas" data-v="casas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V9l9-5 9 5v12"/><path d="M9 21v-6h6v6M3 21h18"/></svg>Casas</a>
+  <a href="#mais" data-v="mais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg>Kit</a>
+ </nav>
+</header>
+
+<style>
+main{max-width:1180px;margin:auto;padding:22px max(4vw,14px) 40px}
+.view{display:none}.view.on{display:block}
+.card{background:var(--s1);border:1px solid var(--ln);border-radius:16px;padding:18px}
+.hrow{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c);white-space:nowrap}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+[data-s=consulta]{--c:var(--c-consulta)}[data-s=proposta]{--c:var(--c-proposta)}[data-s=confirmado]{--c:var(--c-confirmado)}[data-s=realizado]{--c:var(--c-realizado)}[data-s=cancelado]{--c:var(--c-cancelado)}
+.empty{text-align:center;padding:34px 16px;color:var(--mu)}
+.empty .btn{margin-top:14px}
+.banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--s2);border:1px dashed #6a4555;border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+</style>
+<main>
+<div id="exBanner"></div>
+
+<!-- INÍCIO -->
+<style>
+.ticket{display:grid;grid-template-columns:150px minmax(0,1fr);background:var(--ac);color:#1a0b08;border-radius:18px;overflow:hidden;position:relative}
+.ticket .stub{padding:20px 14px;text-align:center;border-right:2px dashed rgba(26,11,8,.35);position:relative}
+.ticket .stub::before,.ticket .stub::after{content:"";position:absolute;right:-12px;width:22px;height:22px;border-radius:50%;background:var(--bg)}
+.ticket .stub::before{top:-11px}.ticket .stub::after{bottom:-11px}
+.stub .dw{font-weight:700;text-transform:capitalize;font-size:15px}
+.stub .dn{font-family:var(--hd);font-weight:800;font-size:82px;line-height:.9}
+.stub .mo{font-family:var(--hd);font-weight:800;font-size:24px;text-transform:uppercase}
+.ticket .body{padding:20px 22px;display:flex;flex-direction:column;gap:8px}
+.ticket .kick{font-size:13px;font-weight:700;opacity:.75}
+.ticket h2{font-size:clamp(30px,4.6vw,46px)}
+.ticket .meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:600;font-size:15px}
+.ticket .cd{font-family:var(--hd);font-weight:800;font-size:28px}
+.ticket .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.ticket .btn{background:#1a0b08;border-color:#1a0b08;color:var(--ac2)}
+.ticket .btn.ghost{background:transparent;color:#1a0b08;border-color:rgba(26,11,8,.4)}
+.ticket .chip{background:rgba(26,11,8,.14);color:#1a0b08}.ticket .chip::before{background:#1a0b08}
+@media(max-width:560px){.ticket{grid-template-columns:minmax(0,1fr)}.ticket .stub{border-right:0;border-bottom:2px dashed rgba(26,11,8,.35);display:flex;gap:12px;align-items:baseline;justify-content:center;padding:14px}.ticket .stub::before,.ticket .stub::after{display:none}.stub .dn{font-size:60px}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.stat{background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:14px 16px}
+.stat b{display:block;font-family:var(--hd);font-weight:800;font-size:clamp(28px,4vw,36px);line-height:1.1;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mu)}
+.stat.hot b{color:var(--ac)}
+.rows{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--ln);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;text-align:left;width:100%}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--s2)}
+.dbox{text-align:center;line-height:1}
+.dbox b{display:block;font-family:var(--hd);font-size:30px;font-weight:800}
+.dbox span{font-size:12px;color:var(--mu);text-transform:uppercase;font-weight:600}
+.row .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .s{font-size:13.5px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .r{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.money{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pend{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--ln)}
+.pend:last-child{border-bottom:0}
+.pend i{width:10px;height:10px;border-radius:50%;background:var(--c-proposta)}
+.pend[data-l="3"] i{background:var(--ac)}.pend[data-l="1"] i{background:var(--c-cancelado)}
+.pend .t{font-weight:600;cursor:pointer}.pend .s{font-size:13.5px;color:var(--mu)}
+.card h3{margin-bottom:8px}
+</style>
+<section class="view" id="v-inicio">
+ <div id="hero"></div>
+ <div class="stats" id="stats"></div>
+ <div class="grid2">
+  <div class="card"><h3>O que precisa de atenção</h3><div id="pends"></div></div>
+  <div class="card"><h3>Próximas gigs</h3><div id="nextList" class="rows"></div></div>
+ </div>
+</section>
+
+<!-- AGENDA -->
+<style>
+.calhead{display:flex;align-items:center;gap:8px}
+.calhead h2{min-width:0;flex:1}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .wd{font-size:12px;color:var(--mu);text-align:center;font-weight:600;text-transform:uppercase;padding:4px 0}
+.day{min-height:96px;background:var(--s1);border:1px solid var(--ln);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:3px;cursor:pointer;text-align:left}
+.day.out{opacity:.35}
+.day.td{border-color:var(--ac)}
+.day.sel{background:var(--s2);box-shadow:inset 0 0 0 2px var(--ac2)}
+.day .n{font-weight:700;font-size:14px}
+.day.td .n{color:var(--ac)}
+.ev{font-size:11.5px;font-weight:600;padding:2px 6px;border-radius:6px;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev[data-s=cancelado]{text-decoration:line-through}
+[data-s=bloqueio]{--c:#c9b8bd}
+.ev[data-s=bloqueio]{background:repeating-linear-gradient(135deg,#3a2430 0 4px,#2d1924 4px 8px);color:#d9c9cd;border:1px solid #5a3a48}
+.day.blk{background:repeating-linear-gradient(135deg,var(--s1) 0 6px,#25141d 6px 12px)}
+.nt.blk{opacity:.5;text-decoration:line-through;border-style:solid}
+.row .dbox.bk b{color:var(--mu)}
+.warn{background:color-mix(in srgb,var(--ac) 14%,transparent);border:1px solid color-mix(in srgb,var(--ac) 45%,transparent);color:var(--ac2);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600}
+.dots{display:none;gap:3px;flex-wrap:wrap}.dots i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.day.cf{box-shadow:inset 0 -3px 0 var(--ac)}
+@media(max-width:640px){.day{min-height:54px;padding:5px;align-items:center}.day .ev{display:none}.dots{display:flex}.cal{gap:3px}}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+</style>
+<section class="view" id="v-agenda">
+ <div class="hrow calhead">
+  <button class="btn sm" id="calPrev" aria-label="Mês anterior">‹</button>
+  <h2 id="calTitle"></h2>
+  <button class="btn sm ghost" id="calToday">Hoje</button>
+  <button class="btn sm" id="calNext" aria-label="Próximo mês">›</button>
+ </div>
+ <div class="filters" id="agSegW" style="display:none"><div class="seg" id="agSeg"><button data-ag="cal" aria-pressed="true">Calendário</button><button data-ag="map" aria-pressed="false">Mapa</button></div></div>
+ <div id="agCal">
+ <div class="cal" id="cal"></div>
+ <div class="legend" id="legend"></div>
+ <div class="card" id="dayPanel"></div>
+ </div>
+ <div id="agMap" style="display:none">
+  <div class="bigmap" id="bigMap"></div>
+  <div class="card"><div class="hrow" style="margin-bottom:6px"><h3>Próximos lugares</h3><button class="btn sm" id="meBtn">Onde estou</button></div><div id="mapList" class="rows"></div></div>
+ </div>
+</section>
+
+<!-- GIGS -->
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.seg{display:inline-flex;background:var(--s1);border:1px solid var(--ln);border-radius:12px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:7px 12px;border-radius:9px;cursor:pointer;font-weight:600;font-size:14px;color:var(--mu);min-height:36px}
+.seg button[aria-pressed=true]{background:var(--s2);color:var(--ink)}
+.search{flex:1 1 220px;min-height:44px;border-radius:12px;border:1px solid var(--ln);background:var(--s1);padding:0 14px;font-size:16px}
+</style>
+<section class="view" id="v-gigs">
+ <div class="hrow"><h2>Gigs</h2><button class="btn pri" data-new>+ Nova gig</button></div>
+ <div class="filters">
+  <input class="search" id="gq" type="search" placeholder="Buscar evento, local ou contratante">
+  <div class="seg" id="gPer"><button data-p="proximas" aria-pressed="true">Próximas</button><button data-p="passadas">Passadas</button><button data-p="todas">Todas</button></div>
+ </div>
+ <div class="filters"><div class="seg" id="gSt"></div></div>
+ <div class="card"><div id="gigList" class="rows"></div></div>
+</section>
+
+<!-- GRANA -->
+<style>
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:42px minmax(0,1fr) 112px;gap:10px;align-items:center;font-size:14px}
+.bar .tr{height:22px;background:var(--s2);border-radius:6px;display:flex;overflow:hidden}
+.bar .a{background:var(--ac)}
+.bar .b{background:repeating-linear-gradient(135deg,var(--ac) 0 3px,transparent 3px 7px);opacity:.75}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar.cur .m{color:var(--ac);font-weight:700}
+.key{display:flex;gap:16px;font-size:13px;color:var(--mu);margin:4px 0 12px;flex-wrap:wrap}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--ac);vertical-align:-1px;margin-right:6px}
+.key i.b{background:repeating-linear-gradient(135deg,var(--ac) 0 3px,transparent 3px 7px)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 6px;border-bottom:1px solid var(--ln);text-align:left}
+th{font-size:13px;color:var(--mu);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+</style>
+<section class="view" id="v-grana">
+ <div class="hrow calhead">
+  <button class="btn sm" id="yPrev" aria-label="Ano anterior">‹</button>
+  <h2 id="yTitle"></h2>
+  <button class="btn sm" id="yNext" aria-label="Próximo ano">›</button>
+ </div>
+ <div class="stats" id="gStats"></div>
+ <div class="grid2">
+  <div class="card"><h3>Mês a mês</h3><div class="key"><span><i></i>Recebido</span><span><i class="b"></i>A receber</span></div><div class="bars" id="bars"></div><p class="sm mu" style="margin:12px 0 0">Valores contados no mês do evento. Só entram gigs confirmadas ou realizadas.</p></div>
+  <div>
+   <div class="card" style="margin-bottom:18px"><h3>A receber</h3><div id="toRec"></div></div>
+   <div class="card" style="margin-bottom:18px"><h3>Por casa</h3><div id="byCasa"></div></div>
+   <div class="card"><h3>Por tipo de evento</h3><div id="byType"></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- CASAS + CONTATOS -->
+<style>
+.nights{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin:8px 0}
+.nt{border:1px dashed #6a4555;background:transparent;border-radius:10px;min-height:56px;padding:6px 4px;cursor:pointer;text-align:center;line-height:1.15;color:var(--mu)}
+.nt b{display:block;font-family:var(--hd);font-size:22px;font-weight:800;color:var(--ink)}
+.nt span{font-size:11.5px;text-transform:capitalize}
+.nt.on{border:1px solid var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+.nt.on b{color:var(--c)}
+.nt.past{opacity:.55}
+.wdays{display:flex;flex-wrap:wrap;gap:6px}
+.wdays label{display:flex;align-items:center;gap:6px;padding:0 10px;min-height:40px;border:1px solid var(--ln);border-radius:10px;cursor:pointer;font-weight:600;font-size:14px;text-transform:capitalize}
+.wdays input{accent-color:var(--ac);width:18px;height:18px}
+.mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 12px}
+.mini div{background:var(--s2);border-radius:10px;padding:8px 10px}
+.mini b{display:block;font-family:var(--hd);font-size:22px;font-weight:800;white-space:nowrap}
+.mini span{font-size:12px;color:var(--mu)}
+@media(max-width:480px){.mini{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="view" id="v-casas">
+ <div class="hrow"><h2 id="cTitle">Casas</h2><button class="btn pri" id="newC">+ Nova casa</button></div>
+ <div class="filters"><div class="seg" id="cSeg"><button data-cs="casas" aria-pressed="true">Casas de show</button><button data-cs="pessoas" aria-pressed="false">Contatos</button></div><input class="search" id="cq" type="search" placeholder="Buscar"></div>
+ <div class="card"><div id="cList" class="rows"></div></div>
+</section>
+
+<!-- KIT / MAIS -->
+<style>
+.ring{--p:0;width:96px;height:96px;border-radius:50%;background:conic-gradient(var(--ac) calc(var(--p)*1%),var(--s2) 0);display:grid;place-items:center;flex:none}
+.ring b{width:72px;height:72px;border-radius:50%;background:var(--s1);display:grid;place-items:center;font-family:var(--hd);font-size:26px;font-weight:800}
+.kithead{display:flex;gap:16px;align-items:center;margin-bottom:10px}
+.grp{font-size:13px;color:var(--mu);font-weight:600;margin:14px 0 4px}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid var(--ln)}
+.ck label{flex:1;display:flex;gap:12px;align-items:center;cursor:pointer;padding:6px 0}
+.ck input{width:22px;height:22px;accent-color:var(--ac)}
+.ck.ok span{color:var(--mu);text-decoration:line-through}
+.x{border:0;background:none;color:var(--mu);font-size:20px;width:36px;height:36px;border-radius:8px;cursor:pointer}
+.x:hover{background:var(--s2);color:var(--ink)}
+.addrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.addrow input{flex:1 1 160px}
+.inp{min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--s2);padding:0 12px;font-size:16px;width:100%}
+textarea.inp{padding:10px 12px;min-height:96px;resize:vertical;line-height:1.45}
+select.inp{padding-right:8px}
+.tpl{border-bottom:1px solid var(--ln);padding:12px 0;display:flex;flex-direction:column;gap:8px}
+.tpl:last-child{border-bottom:0}
+.tplh{display:flex;gap:8px}
+code{background:var(--s2);padding:1px 5px;border-radius:5px;font-size:13px;overflow-wrap:anywhere}
+</style>
+<section class="view" id="v-mais">
+ <div class="grid2">
+  <div class="card">
+   <div class="kithead"><div class="ring" id="ring"><b id="ringN">0</b></div><div><h2 style="font-size:32px">Checklist do kit</h2><p class="mu sm" style="margin:4px 0 0">Marque antes de sair de casa. Desmarque tudo depois de cada gig.</p></div></div>
+   <div id="kit"></div>
+   <div class="addrow"><input class="inp" id="kitT" placeholder="Novo item"><select class="inp" id="kitG" style="flex:0 1 160px"></select><button class="btn" id="kitAdd">Adicionar</button></div>
+   <div class="addrow"><button class="btn ghost" id="kitReset">Desmarcar tudo</button></div>
+  </div>
+  <div>
+   <div class="card" style="margin-bottom:18px" data-keep>
+    <h3>Modelos de mensagem</h3>
+    <p class="sm mu" style="margin:0 0 6px">Use no texto: <code>{contratante}</code> <code>{evento}</code> <code>{data}</code> <code>{horario}</code> <code>{local}</code> <code>{valor}</code> <code>{sinal}</code> <code>{restante}</code>. Eles são preenchidos sozinhos quando você abre uma gig.</p>
+    <div id="tpls"></div>
+    <button class="btn sm" id="tplAdd">+ Novo modelo</button>
+   </div>
+   <div class="card" style="margin-bottom:18px">
+    <h3>Seu valor por hora</h3>
+    <p class="sm mu" style="margin:0 0 10px">Usado em gigs cobradas por hora quando a casa não tem valor próprio. Dá pra mudar em cada gig.</p>
+    <div class="addrow" style="margin-top:0"><input class="inp" id="vhPad" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Ex.: 100" style="flex:0 1 180px"><span class="mu" style="align-self:center">R$ por hora</span></div>
+   </div>
+   <div class="card">
+    <div class="hrow" style="margin-bottom:4px"><h3>Conta e backup</h3><button class="btn sm ghost" id="logout">Sair</button></div>
+    <p class="sm mu" style="margin:0 0 6px" id="whoami"></p>
+    <p class="sm mu" style="margin:0 0 10px" id="storeInfo"></p>
+    <div class="addrow" style="margin-top:0"><button class="btn" id="bkCopy">Copiar backup</button></div>
+    <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Restaurar de um backup</summary>
+     <textarea class="inp" id="bkIn" placeholder="Cole aqui o texto do backup" style="margin-top:10px"></textarea>
+     <div class="addrow"><button class="btn" id="bkImp">Importar</button><span class="sm mu" id="bkMsg"></span></div>
+    </details>
+   </div>
+  </div>
+ </div>
+</section>
+</main>
+
+<!-- SHEET / MODAL -->
+<style>
+.ov{position:fixed;inset:0;background:rgba(8,3,6,.7);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+.ov.on{display:flex}
+.sheet{background:var(--s1);border:1px solid var(--ln);border-radius:18px;width:min(720px,100%);max-height:92vh;overflow:auto;padding:20px}
+@media(max-width:600px){.ov{align-items:flex-end;padding:0}.sheet{border-radius:18px 18px 0 0;max-height:94vh;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.fs{border:0;padding:0;margin:0 0 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fs legend{grid-column:1/-1;font-family:var(--hd);font-weight:800;font-size:20px;margin-bottom:8px;color:var(--ac2)}
+.fs .w{grid-column:1/-1}
+.f label{display:block;font-size:13px;color:var(--mu);font-weight:600;margin-bottom:4px}
+.tg{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:600}
+.tg input{width:22px;height:22px;accent-color:var(--ac)}
+@media(max-width:480px){.fs{grid-template-columns:minmax(0,1fr)}}
+.foot{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;border-top:1px solid var(--ln);padding-top:14px;position:sticky;bottom:-20px;background:var(--s1);padding-bottom:4px}
+.foot div{display:flex;gap:8px;flex-wrap:wrap}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.msgbox{background:var(--s2);border-radius:12px;padding:12px;margin-bottom:16px}
+.msgbox .addrow{margin-top:8px}
+.err{color:#ff8f7a;font-size:14px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);font-weight:600;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+<style>
+.login{position:fixed;inset:0;z-index:80;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px}
+.login.on{display:flex}
+.login .box{width:min(420px,100%);display:flex;flex-direction:column;gap:14px}
+.login h1{font-size:56px}.login .disc{width:64px;height:64px}
+.acw{position:relative}
+.ac{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--s2);border:1px solid var(--ln);border-radius:12px;z-index:5;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.ac button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--ln);padding:10px 12px;cursor:pointer;min-height:44px}
+.ac button:last-child{border-bottom:0}.ac button:hover,.ac button:focus{background:var(--s1)}
+.ac b{display:block;font-weight:600}.ac span{font-size:13px;color:var(--mu)}
+.mmap{height:200px;border-radius:12px;overflow:hidden;border:1px solid var(--ln);background:var(--s2)}
+.bigmap{height:min(62vh,560px);border-radius:16px;overflow:hidden;border:1px solid var(--ln);background:var(--s2);margin-bottom:14px}
+.gm-style .gm-style-iw-c{color:#170c12}
+</style>
+<div class="login" id="login"><div class="box">
+ <span class="disc" aria-hidden="true"></span>
+ <h1>Gabre DJ</h1>
+ <p class="mu" style="margin:0">Sua agenda de gigs, casas e grana. Entre com seu e-mail: mandamos um link de acesso, sem senha.</p>
+ <form id="lf" novalidate style="display:flex;flex-direction:column;gap:10px">
+  <input class="inp" id="lEmail" type="email" autocomplete="email" placeholder="seu@email.com" required>
+  <button class="btn pri">Receber link de acesso</button>
+ </form>
+ <p id="lMsg" class="sm" style="margin:0;min-height:20px"></p>
+</div></div>
+<div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ds(new Date());
+const pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,(b||1)-1,c||1)};
+const dd=s=>Math.round((pd(s)-pd(today()))/864e5);
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const MESL=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DIA=['dom','seg','ter','qua','qui','sex','sáb'];
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+const brl=n=>num(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:num(n)%1?2:0});
+const fmtD=s=>{const d=pd(s);return DIA[d.getDay()]+', '+d.getDate()+' '+MES[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')};
+const when=s=>{const n=dd(s);return n===0?'hoje':n===1?'amanhã':n===-1?'ontem':n>0?'em '+n+' dias':'há '+(-n)+' dias'};
+const digits=s=>String(s||'').replace(/\D/g,'');
+const waUrl=(tel,txt)=>{let d=digits(tel);if(d.length===10||d.length===11)d='55'+d;return 'https://wa.me/'+d+(txt?'?text='+encodeURIComponent(txt):'')};
+const mapUrl=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
+const okLink=u=>/^https:\/\/[^\s<>"]+$/.test(String(u||'').trim())?String(u).trim():'';
+const addr=o=>[o.local&&o.local!==o.endereco?o.local:'',o.endereco].filter(Boolean).join(', ');
+const hasGeo=o=>typeof o.lat==='number'&&typeof o.lng==='number';
+const routeUrl=o=>(hasGeo(o)?'https://www.google.com/maps/dir/?api=1&destination='+o.lat+','+o.lng:'')||okLink(o.maps)||(addr(o)?'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(addr(o)):'');
+const wazeUrl=o=>hasGeo(o)?'https://waze.com/ul?ll='+o.lat+','+o.lng+'&navigate=yes':o.endereco||o.local?'https://waze.com/ul?q='+encodeURIComponent(o.endereco||o.local)+'&navigate=yes':'';
+const navBtns=(o,cls)=>{const r=routeUrl(o),z=wazeUrl(o);return (r?`<a class="${cls}" href="${esc(r)}" target="_blank" rel="noopener">Rota no Maps</a>`:'')+(z?`<a class="${cls}" href="${esc(z)}" target="_blank" rel="noopener">Waze</a>`:'')};
+const ST={consulta:'Consulta',proposta:'Proposta enviada',confirmado:'Confirmado',realizado:'Realizado',cancelado:'Cancelado'};
+const TIPOS=['Aniversário','Casamento','Formatura','15 anos','Bar / balada','Corporativo','Festa particular','Outro'];
+const CTIPOS=['Contratante','Casa / bar','Cerimonialista','Produtor','DJ parceiro','Fornecedor','Outro'];
+const GRUPOS=['Equipamento','Som e luz','Pessoal'];
+const chip=s=>`<span class="chip" data-s="${esc(s)}">${esc(ST[s]||s)}</span>`;
+let toastT;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2200)};
+
+/* ---------- defaults ---------- */
+const DEF_CFG=()=>({checklist:[
+ ['Controladora','Equipamento'],['Notebook e carregador','Equipamento'],['Fone de ouvido','Equipamento'],['Pendrive de backup com os sets','Equipamento'],['Cabos RCA / P10 / XLR','Equipamento'],['Extensão e régua','Equipamento'],['Adaptadores','Equipamento'],
+ ['Caixas de som','Som e luz'],['Pedestais','Som e luz'],['Mesa ou suporte do booth','Som e luz'],['Iluminação','Som e luz'],
+ ['Roupa do evento','Pessoal'],['Garrafa de água','Pessoal'],['Endereço e contato do evento salvos','Pessoal'],['Carregador do celular','Pessoal']
+].map(([t,g])=>({id:nid('k'),t,g,ok:false})),
+templates:[
+ {id:nid('t'),n:'Orçamento',x:'Oi {contratante}! Aqui é o Gabre, DJ. Pra {evento} no dia {data}, das {horario}, em {local}, o valor fica {valor}. Pra garantir a data eu peço um sinal de {sinal} e o restante no dia. Fechamos?'},
+ {id:nid('t'),n:'Confirmação (semana do evento)',x:'Oi {contratante}, tudo certo pra {evento}? Confirmando: {data}, das {horario}, em {local}. Chego antes pra montar. Tem alguma música obrigatória ou alguma que não pode tocar?'},
+ {id:nid('t'),n:'Cobrança do restante',x:'Oi {contratante}! Passando pra lembrar do valor restante de {restante} referente a {evento} ({data}). Pode ser por Pix. Valeu!'},
+ {id:nid('t'),n:'Agradecimento',x:'Valeu demais por me chamar pra {evento}, {contratante}! Se curtiu, uma indicação ou um story marcando @gabredj ajuda muito. Até a próxima!'}
+]});
+
+/* ---------- state + storage ---------- */
+const LK='gabredj:v1';
+let S={gigs:{},contacts:{},casas:{},blocks:{},cfg:null};
+let col=null, mode='local';
+try{const c=JSON.parse(localStorage.getItem(LK)||'null');if(c&&c.gigs){S=c;S.casas=S.casas||{};S.blocks=S.blocks||{}}}catch(e){}
+const bucket=k=>k==='g'?S.gigs:k==='h'?S.casas:k==='b'?S.blocks:S.contacts;
+const cfg=()=>{if(!S.cfg)S.cfg=DEF_CFG();return S.cfg};
+const cache=()=>{try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}};
+const Q={};
+const queue=(id,fn)=>{Q[id]=(Q[id]||Promise.resolve()).then(fn).catch(e=>{
+ const c=e&&e.code;
+ if(c==='unavailable'){return new Promise(r=>setTimeout(r,800+Math.random()*800)).then(fn).catch(()=>setSync('err','Erro ao salvar na nuvem'))}
+ setSync('err',c==='quota_exceeded'?'Espaço da nuvem cheio':'Erro ao salvar na nuvem');
+ toast('Não salvou na nuvem — ficou guardado neste aparelho');
+})};
+const clean=o=>JSON.parse(JSON.stringify(o));
+function put(kind,o){
+ o.k=kind;bucket(kind)[o.id]=o;cache();render();
+ if(col){const b=clean(o);queue(o.id,()=>col.doc(o.id).set(b))}
+}
+function del(kind,id){
+ delete bucket(kind)[id];cache();render();
+ if(col)queue(id,()=>col.doc(id).delete());
+}
+let cfgT;
+function saveCfg(now){
+ cache();clearTimeout(cfgT);
+ const go=()=>{if(col){const b=clean({k:'cfg',...cfg()});queue('cfg',()=>col.doc('cfg').set(b))}};
+ now?go():cfgT=setTimeout(go,700);
+}
+function setSync(s,t){const e=$('#sync');e.dataset.s=s;e.lastElementChild.textContent=t;mode=s;
+ const i=$('#storeInfo');if(i)i.textContent=s==='ok'?'Seus dados ficam salvos na sua conta e aparecem em qualquer aparelho em que você abrir este app. Só você vê.':s==='local'?'Neste modo os dados ficam só neste navegador. Copie o backup de vez em quando.':'Também existe uma cópia neste navegador. Copie o backup de vez em quando por segurança.'}
+
+/* ---------- derived ---------- */
+const gigs=()=>Object.values(S.gigs).sort((a,b)=>(a.data+(a.ini||'')).localeCompare(b.data+(b.ini||'')));
+const act=g=>g.status==='confirmado'||g.status==='realizado';
+const PER={hora:'Com horário',adef:'A definir',manha:'Manhã toda',tarde:'Tarde toda',noite:'Noite toda'};
+const perOf=g=>g.per||(g.ini?'hora':'adef');
+const hrs=g=>{if(perOf(g)!=='hora'||!g.ini||!g.fim)return num(g.hp);const m=s=>{const[a,b]=s.split(':').map(Number);return a*60+(b||0)};let t=m(g.fim)-m(g.ini);if(t<=0)t+=1440;return t/60};
+const fh=h=>(Math.round(h*10)/10).toString().replace('.',',')+'h';
+const val=g=>g.cob==='hora'?Math.round(hrs(g)*num(g.vh)*100)/100:g.cob==='fat'?(num(g.cache)||Math.round(num(g.fat)*num(g.pct))/100):num(g.cache);
+const semValor=g=>g.cob==='fat'&&!val(g);
+const fatTxt=g=>num(g.pct)?String(g.pct).replace('.',',')+'% do faturamento':'pelo faturamento';
+const casaOf=g=>g.hid&&S.casas[g.hid];
+const casas=()=>Object.values(S.casas).sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
+const vhDef=()=>num(cfg().vh);
+const blocks=()=>Object.values(S.blocks).sort((a,b)=>a.data.localeCompare(b.data));
+const blkOn=k=>blocks().filter(b=>b.data<=k&&k<=(b.ate||b.data));
+const blkTxt=b=>b.titulo+(b.ini?' ('+b.ini+(b.fim?'–'+b.fim:'')+')':' (dia todo)');
+const rec=g=>g.pago?val(g):g.sinalPago?num(g.sinal):0;
+const falta=g=>act(g)?Math.max(0,val(g)-rec(g)):0;
+const hor=g=>{const p=perOf(g);return p==='manha'||p==='tarde'||p==='noite'?PER[p].toLowerCase():g.ini?(g.ini+(g.fim?' às '+g.fim:'')):''};
+const horD=g=>hor(g)||(g.status!=='realizado'&&g.status!=='cancelado'?'horário a definir':'');
+const cname=g=>(g.cid&&S.contacts[g.cid]?.nome)||g.cnome||'';
+const ctel=g=>g.tel||(g.cid&&S.contacts[g.cid]?.tel)||'';
+const kitP=()=>{const l=cfg().checklist;return[l.filter(x=>x.ok).length,l.length]};
+function fill(x,g){const v={contratante:(cname(g)||'').split(' ')[0]||'tudo bem',evento:g.nome||'o evento',data:g.data?fmtD(g.data):'',horario:hor(g)||'horário a combinar',local:g.local||'(local)',valor:semValor(g)?'de acordo com o faturamento'+(num(g.pct)?' ('+fatTxt(g)+')':''):brl(val(g)),sinal:brl(g.sinal),restante:brl(Math.max(0,val(g)-rec(g)))};
+ return String(x||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m)}
+
+/* ---------- render ---------- */
+let view='inicio';
+function route(){const h=location.hash.slice(1);view=['inicio','agenda','gigs','grana','casas','mais'].includes(h)?h:'inicio';
+ $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
+ $$('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===view));
+ render();}
+function render(){
+ const ex=[S.gigs,S.contacts,S.casas,S.blocks].some(o=>Object.values(o).some(x=>x.ex));
+ $('#exBanner').innerHTML=ex?`<div class="banner"><span>Você está vendo <b>dados de exemplo</b>. Edite à vontade ou apague para começar do zero.</span><button class="btn sm" id="exDel">Apagar exemplos</button></div>`:'';
+ ({inicio:rInicio,agenda:rAgenda,gigs:rGigs,grana:rGrana,casas:rCasas,mais:rMais})[view]();
+}
+const gigRow=g=>{const d=pd(g.data);return `<button class="row" data-g="${esc(g.id)}"><div class="dbox"><b>${d.getDate()}</b><span>${MES[d.getMonth()]}</span></div><div><div class="t">${esc(g.nome)}</div><div class="s">${esc([DIA[d.getDay()],horD(g),g.cob==='hora'&&hrs(g)?fh(hrs(g))+' × '+brl(g.vh):'',g.local,g.hid?'':cname(g)].filter(Boolean).join(' · '))}</div></div><div class="r">${chip(g.status)}${val(g)?`<span class="money">${brl(val(g))}</span>`:semValor(g)?`<span class="sm mu nw">${esc(fatTxt(g))}</span>`:''}</div></button>`};
+
+const blkRow=b=>{const d=pd(b.data);return `<button class="row" data-b="${esc(b.id)}"><div class="dbox bk"><b>${d.getDate()}</b><span>${MES[d.getMonth()]}</span></div><div><div class="t">${esc(b.titulo)}</div><div class="s">${esc([DIA[d.getDay()]+(b.ate&&b.ate!==b.data?' até '+fmtD(b.ate):''),b.ini?b.ini+(b.fim?'–'+b.fim:''):'dia todo'].join(' · '))}</div></div><div class="r"><span class="chip" data-s="bloqueio">Compromisso</span></div></button>`};
+function pendencias(){
+ const P=[],L=gigs();
+ for(const g of L){const n=dd(g.data);
+  if(g.status==='cancelado')continue;
+  if((g.status==='consulta'||g.status==='proposta')&&n>=0){const idle=Math.floor((Date.now()-(g.upd||Date.now()))/864e5);if(idle>=3)P.push({g,l:2,t:g.nome,s:`${ST[g.status]} sem retorno há ${idle} dias. Vale chamar de novo.`})}
+  if((g.status==='consulta'||g.status==='proposta')&&n<0)P.push({g,l:1,t:g.nome,s:'A data passou e não fechou.',a:['cancelar','Marcar cancelada']});
+  if(g.status==='confirmado'&&n>=0&&!g.sinalPago&&num(g.sinal)>0)P.push({g,l:3,t:g.nome,s:`Sinal de ${brl(g.sinal)} ainda não pago.`,a:['sinal','Sinal pago']});
+  if((g.status==='confirmado'||g.status==='proposta')&&n>=0&&n<=14&&perOf(g)==='adef')P.push({g,l:2,t:g.nome,s:`É ${when(g.data)} e o horário ainda não foi definido.`});
+  if(g.status==='confirmado'&&n>=0&&n<=7&&!g.conf)P.push({g,l:3,t:g.nome,s:`É ${when(g.data)}. Confirme horário, local e músicas.`,a:['conf','Confirmado']});
+  if(g.hid&&((g.status==='confirmado'&&n<0)||(g.status==='realizado'&&falta(g)>0)))continue;
+  if(g.status==='confirmado'&&n<0)P.push({g,l:2,t:g.nome,s:'Já aconteceu? Marque como realizada.',a:['realizado','Realizada']});
+  if(g.status==='realizado'&&semValor(g))P.push({g,l:3,t:g.nome,s:'Foi pelo faturamento: lance quanto você recebeu.'});
+  if(g.status==='realizado'&&falta(g)>0)P.push({g,l:3,t:g.nome,s:`Falta receber ${brl(falta(g))}.`,a:['pago','Recebi']});
+ }
+ for(const h of casas()){const m=L.filter(g=>g.hid===h.id),pa=m.filter(g=>g.status==='confirmado'&&dd(g.data)<0),un=m.filter(g=>g.status==='realizado'&&falta(g)>0);
+  if(pa.length)P.push({g:pa[0],h:h.id,l:2,t:h.nome,s:`${pa.length>1?pa.length+' noites já passaram':'1 noite já passou'}. Tocou?`,a:['casaReal','Marcar tocadas']});
+  if(un.length)P.push({g:un[0],h:h.id,l:3,t:h.nome,s:`Falta receber ${brl(un.reduce((a,g)=>a+falta(g),0))} de ${un.length} noite${un.length>1?'s':''}.`,a:['casaPago','Recebi']});}
+ const by={};L.filter(g=>g.status!=='cancelado'&&g.status!=='realizado'&&dd(g.data)>=0).forEach(g=>(by[g.data]=by[g.data]||[]).push(g));
+ for(const g of L){if(g.status==='cancelado'||g.status==='realizado'||dd(g.data)<0)continue;const b=blkOn(g.data);if(b.length)P.push({g,l:3,t:g.nome,s:`Cai em cima de um compromisso seu: ${b.map(blkTxt).join(', ')}.`})}
+ for(const d in by)if(by[d].length>1)P.push({g:by[d][0],l:3,t:'Conflito em '+fmtD(d),s:by[d].map(x=>x.nome).join(' e ')+' no mesmo dia.'});
+ return P.sort((a,b)=>b.l-a.l||a.g.data.localeCompare(b.g.data));
+}
+function rInicio(){
+ const L=gigs(),fut=L.filter(g=>g.status!=='cancelado'&&g.status!=='realizado'&&dd(g.data)>=0);
+ const nx=fut.find(g=>g.status==='confirmado')||fut[0];
+ if(nx){const d=pd(nx.data),[k,t]=kitP(),tel=ctel(nx);
+  $('#hero').innerHTML=`<div class="ticket"><div class="stub"><div class="dw">${DIA[d.getDay()]}</div><div class="dn">${d.getDate()}</div><div class="mo">${MES[d.getMonth()]}</div></div>
+  <div class="body"><div class="kick">${nx.status==='confirmado'?'Próxima gig':'Próxima data em negociação'}</div><h2>${esc(nx.nome)}</h2>
+  <div class="meta"><span>${esc(horD(nx))}</span>${nx.local?`<span>${esc(nx.local)}</span>`:''}${cname(nx)?`<span>${esc(cname(nx))}</span>`:''}</div>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="cd">${when(nx.data)}</span>${chip(nx.status)}${val(nx)?`<span class="money">${brl(val(nx))}</span>`:''}</div>
+  <div class="acts"><button class="btn sm" data-g="${esc(nx.id)}">Abrir</button>${tel?`<a class="btn sm ghost" href="${esc(waUrl(tel))}" target="_blank" rel="noopener">WhatsApp</a>`:''}${navBtns(nx,'btn sm ghost')}<a class="btn sm ghost" href="#mais">Kit ${k}/${t}</a></div></div></div>`;
+ }else $('#hero').innerHTML=`<div class="card empty"><h2 style="color:var(--ink)">Nenhuma gig marcada pela frente</h2><p>Cadastre a próxima data, mesmo que ainda seja só uma consulta. Assim ela já bloqueia a agenda.</p><button class="btn pri" data-new>+ Nova gig</button>${L.length?'':' <button class="btn" id="exLoad">Ver com exemplos</button>'}</div>`;
+ const now=new Date(),ym=ds(now).slice(0,7);
+ const mes=L.filter(g=>act(g)&&g.data.startsWith(ym));
+ $('#stats').innerHTML=[
+  [mes.length,'gigs em '+MESL[now.getMonth()].toLowerCase()],
+  [brl(mes.reduce((s,g)=>s+rec(g),0)),'recebido no mês'],
+  [brl(L.reduce((s,g)=>s+falta(g),0)),'a receber no total','hot'],
+  [L.filter(g=>act(g)&&dd(g.data)>=0&&dd(g.data)<=30).length,'nos próximos 30 dias']
+ ].map(([b,s,c])=>`<div class="stat ${c||''}"><b>${b}</b><span>${s}</span></div>`).join('');
+ const P=pendencias();
+ $('#pends').innerHTML=P.length?P.slice(0,12).map(p=>`<div class="pend" data-l="${p.l}"><i></i><div><div class="t" ${p.h?`data-h="${esc(p.h)}"`:`data-g="${esc(p.g.id)}"`}>${esc(p.t)}</div><div class="s">${esc(p.s)}</div></div>${p.a?`<button class="btn sm" data-act="${p.a[0]}" data-id="${esc(p.h||p.g.id)}">${p.a[1]}</button>`:'<span></span>'}</div>`).join(''):'<div class="empty">Tudo em dia. Nada pendente.</div>';
+ const nb=blocks().filter(b=>(b.ate||b.data)>=today()&&dd(b.data)<=45).map(b=>({b,data:b.data<today()?today():b.data}));
+ const mix=[...fut.slice(0,6).map(g=>({g,data:g.data})),...nb].sort((a,b)=>a.data.localeCompare(b.data)).slice(0,8);
+ $('#nextList').innerHTML=mix.length?mix.map(x=>x.g?gigRow(x.g):blkRow(x.b)).join(''):'<div class="empty">Sem datas futuras.</div>';
+}
+
+/* agenda */
+let cy=new Date().getFullYear(),cm=new Date().getMonth(),sel=today();
+let agMode='cal';
+function rAgenda(){
+ if(agMode==='map'){rMapView();return}
+ $('#calTitle').textContent=MESL[cm]+' '+cy;
+ const first=new Date(cy,cm,1),start=new Date(cy,cm,1-first.getDay()),t=today();
+ const by={};gigs().forEach(g=>(by[g.data]=by[g.data]||[]).push(g));
+ let h=DIA.map(d=>`<div class="wd">${d}</div>`).join('');
+ for(let i=0;i<42;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ds(d),l=by[k]||[];
+  if(i===35&&d.getMonth()!==cm)break;
+  const bl=blkOn(k),cf=l.filter(g=>g.status!=='cancelado'&&g.status!=='realizado').length+(l.some(g=>g.status!=='cancelado'&&g.status!=='realizado')&&bl.length?1:0)>1;
+  h+=`<button class="day${d.getMonth()!==cm?' out':''}${k===t?' td':''}${k===sel?' sel':''}${cf?' cf':''}${bl.length?' blk':''}" data-d="${k}" aria-label="${d.getDate()} de ${MESL[d.getMonth()]}, ${l.length} eventos${bl.length?', compromisso pessoal':''}"><span class="n">${d.getDate()}</span>${bl.slice(0,1).map(b=>`<span class="ev" data-s="bloqueio">${esc(b.titulo)}</span>`).join('')}${l.slice(0,3).map(g=>`<span class="ev" data-s="${esc(g.status)}">${esc(perOf(g)==='hora'&&g.ini?g.ini+' ':'')}${esc(g.nome)}</span>`).join('')}${l.length>3?`<span class="sm mu">+${l.length-3}</span>`:''}<span class="dots">${bl.length?'<i data-s="bloqueio"></i>':''}${l.map(g=>`<i data-s="${esc(g.status)}"></i>`).join('')}</span></button>`;
+ }
+ $('#cal').innerHTML=h;
+ $('#legend').innerHTML=Object.keys(ST).map(chip).join('')+'<span class="chip" data-s="bloqueio">Compromisso pessoal</span>';
+ const l=by[sel]||[],bs=blkOn(sel);
+ $('#dayPanel').innerHTML=`<div class="hrow" style="margin-bottom:6px"><h3 style="text-transform:capitalize">${fmtD(sel)}</h3><div style="display:flex;gap:8px;flex-wrap:wrap">${casas().filter(h=>!l.some(g=>g.hid===h.id)).slice(0,3).map(h=>`<button class="btn sm" data-night="${esc(h.id)}" data-date="${sel}">+ Noite: ${esc(h.nome)}</button>`).join('')}<button class="btn sm" data-newb="${sel}">+ Compromisso pessoal</button><button class="btn sm pri" data-new="${sel}">+ Gig neste dia</button></div></div>${bs.length&&l.some(g=>g.status!=='cancelado'&&g.status!=='realizado')?'<p class="warn">Tem gig marcada em cima de um compromisso seu.</p>':''}${l.length||bs.length?`<div class="rows">${bs.map(blkRow).join('')}${l.map(gigRow).join('')}</div>`:'<p class="mu" style="margin:0">Dia livre.</p>'}${l.filter(g=>g.status!=='cancelado'&&g.status!=='realizado').length>1?'<p class="err">Atenção: mais de um evento ativo neste dia.</p>':''}`;
+}
+
+/* gigs */
+let gPer='proximas',gSt='todas';
+function rGigs(){
+ const L=gigs(),q=$('#gq').value.trim().toLowerCase();
+ const cnt=s=>L.filter(g=>s==='todas'||g.status===s).length;
+ $('#gSt').innerHTML=['todas',...Object.keys(ST)].map(s=>`<button data-s2="${s}" aria-pressed="${gSt===s}">${s==='todas'?'Todos os status':ST[s]} <span class="mu">${cnt(s)}</span></button>`).join('');
+ let r=L.filter(g=>(gSt==='todas'||g.status===gSt)&&(gPer==='todas'||(gPer==='proximas'?dd(g.data)>=0:dd(g.data)<0)));
+ if(q)r=r.filter(g=>[g.nome,g.local,cname(g),g.tipo,g.obs,casaOf(g)?.nome].join(' ').toLowerCase().includes(q));
+ if(gPer==='passadas')r.reverse();
+ $('#gigList').innerHTML=r.length?r.map(gigRow).join(''):`<div class="empty">${L.length?'Nada encontrado com esses filtros.':'Nenhuma gig ainda.'}${L.length?'':'<br><button class="btn pri" data-new>+ Nova gig</button>'}</div>`;
+}
+
+/* grana */
+let gy=new Date().getFullYear();
+function rGrana(){
+ $('#yTitle').textContent='Grana em '+gy;
+ const L=gigs().filter(g=>act(g)&&g.data.startsWith(gy+'-'));
+ const R=L.reduce((s,g)=>s+rec(g),0),F=L.reduce((s,g)=>s+falta(g),0),D=L.reduce((s,g)=>s+num(g.desp),0),C=L.reduce((s,g)=>s+val(g),0);const LH=L.filter(g=>hrs(g)),H=LH.reduce((s,g)=>s+hrs(g),0),CH=LH.reduce((s,g)=>s+val(g),0);
+ $('#gStats').innerHTML=[[brl(R),'recebido'],[brl(F),'a receber','hot'],[brl(D),'despesas'],[brl(R-D),'lucro até agora'],[L.length?brl(C/L.length):'—','média por gig'],[H?brl(CH/H)+'/h':'—',fh(H)+' tocadas'],[L.length,'gigs no ano']].map(([b,s,c])=>`<div class="stat ${c||''}"><b>${b}</b><span>${s}</span></div>`).join('');
+ const M=Array.from({length:12},(_,i)=>{const m=L.filter(g=>pd(g.data).getMonth()===i);return{r:m.reduce((s,g)=>s+rec(g),0),f:m.reduce((s,g)=>s+falta(g),0),n:m.length}});
+ const mx=Math.max(1,...M.map(m=>m.r+m.f)),cur=new Date();
+ $('#bars').innerHTML=M.map((m,i)=>`<div class="bar${gy===cur.getFullYear()&&i===cur.getMonth()?' cur':''}"><span class="m">${MES[i]}</span><div class="tr" title="${m.n} gigs"><div class="a" style="width:${m.r/mx*100}%"></div><div class="b" style="width:${m.f/mx*100}%"></div></div><span class="v">${m.r+m.f?brl(m.r+m.f):'<span class="mu">—</span>'}</span></div>`).join('');
+ const T=gigs().filter(g=>falta(g)>0);
+ $('#toRec').innerHTML=T.length?T.map(g=>`<div class="pend" data-l="3"><i></i><div><div class="t" data-g="${esc(g.id)}">${esc(g.nome)} · <span class="money">${brl(falta(g))}</span></div><div class="s">${fmtD(g.data)}${!g.sinalPago&&num(g.sinal)?' · sinal pendente':''}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${!g.sinalPago&&num(g.sinal)?`<button class="btn sm" data-act="sinal" data-id="${esc(g.id)}">Sinal pago</button>`:''}<button class="btn sm" data-act="pago" data-id="${esc(g.id)}">Recebi tudo</button></div></div>`).join(''):'<p class="mu" style="margin:0">Ninguém te devendo.</p>';
+ const by={};L.forEach(g=>{const t=g.tipo||'Outro';by[t]=by[t]||{n:0,v:0};by[t].n++;by[t].v+=val(g)});
+ const ks=Object.keys(by).sort((a,b)=>by[b].v-by[a].v);
+ $('#byType').innerHTML=ks.length?`<table><thead><tr><th>Tipo</th><th class="n">Gigs</th><th class="n">Total</th></tr></thead><tbody>${ks.map(k=>`<tr><td>${esc(k)}</td><td class="n">${by[k].n}</td><td class="n">${brl(by[k].v)}</td></tr>`).join('')}</tbody></table>`:'<p class="mu" style="margin:0">Sem gigs confirmadas neste ano.</p>';
+ const hs=casas().map(h=>{const m=L.filter(g=>g.hid===h.id);return{h,n:m.length,hr:m.reduce((s,g)=>s+hrs(g),0),v:m.reduce((s,g)=>s+val(g),0),f:m.reduce((s,g)=>s+falta(g),0)}}).filter(x=>x.n);
+ const av=L.filter(g=>!g.hid);
+ $('#byCasa').innerHTML=hs.length?`<table><thead><tr><th>Casa</th><th class="n">Noites</th><th class="n">Horas</th><th class="n">Total</th></tr></thead><tbody>${hs.map(x=>`<tr><td><a href="#" data-h="${esc(x.h.id)}">${esc(x.h.nome)}</a>${x.f?`<div class="sm" style="color:var(--ac)">${brl(x.f)} a receber</div>`:''}</td><td class="n">${x.n}</td><td class="n">${fh(x.hr)}</td><td class="n">${brl(x.v)}</td></tr>`).join('')}${av.length?`<tr><td class="mu">Gigs avulsas</td><td class="n">${av.length}</td><td class="n">${fh(av.reduce((s,g)=>s+hrs(g),0))}</td><td class="n">${brl(av.reduce((s,g)=>s+val(g),0))}</td></tr>`:''}</tbody></table>`:'<p class="mu" style="margin:0">Nenhuma noite em casas neste ano.</p>';
+}
+
+/* casas */
+let cSeg='casas';
+const casaStats=(h,ym)=>{const L=gigs().filter(g=>g.hid===h.id&&act(g)&&(!ym||g.data.startsWith(ym)));return{n:L.length,h:L.reduce((s,g)=>s+hrs(g),0),v:L.reduce((s,g)=>s+val(g),0),f:L.reduce((s,g)=>s+falta(g),0)}};
+const casaTerms=h=>h.cob==='fat'?(num(h.pct)?String(h.pct).replace('.',',')+'% do faturamento':'pelo faturamento'):h.cob==='fechado'?(num(h.vn)?brl(h.vn)+' por noite':'valor por noite'):((num(h.vh)||vhDef())?brl(num(h.vh)||vhDef())+'/h':'por hora');
+function rCasas(){
+ $$('#cSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cs===cSeg));
+ $('#newC').textContent=cSeg==='casas'?'+ Nova casa':'+ Novo contato';
+ $('#cq').placeholder=cSeg==='casas'?'Buscar casa':'Buscar nome, tipo ou telefone';
+ if(cSeg==='pessoas')return rContatos();
+ const q=$('#cq').value.trim().toLowerCase(),ym=today().slice(0,7);
+ let L=casas();if(q)L=L.filter(h=>[h.nome,h.endereco,h.obs].join(' ').toLowerCase().includes(q));
+ $('#cList').innerHTML=L.length?L.map(h=>{const s=casaStats(h,ym),f=casaStats(h).f;
+  return `<button class="row" data-h="${esc(h.id)}"><div class="dbox"><b>${esc(((h.nome||'?').trim()[0]||'?').toUpperCase())}</b></div><div><div class="t">${esc(h.nome)}</div><div class="s">${esc([(h.dias||[]).length?(h.dias||[]).map(d=>DIA[d]).join(', '):'quando chamarem',casaTerms(h),hor(h)].filter(Boolean).join(' · '))}</div></div><div class="r"><span class="sm mu nw">${s.n} noite${s.n===1?'':'s'} no mês</span>${f?`<span class="money" style="color:var(--ac)">${brl(f)} a receber</span>`:''}</div></button>`}).join(''):`<div class="empty">${casas().length?'Nada encontrado.':'Cadastre a casa onde você é residente ou toca sempre. Depois é só tocar nas datas para lançar as noites.'}<br><button class="btn pri" data-newh>+ Nova casa</button></div>`;
+}
+function rContatos(){
+ const q=$('#cq').value.trim().toLowerCase(),G=gigs();
+ let L=Object.values(S.contacts).sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
+ if(q)L=L.filter(c=>[c.nome,c.tipo,c.tel,c.insta,c.obs].join(' ').toLowerCase().includes(q));
+ $('#cList').innerHTML=L.length?L.map(c=>{const gs=G.filter(g=>g.cid===c.id),tot=gs.filter(act).reduce((s,g)=>s+val(g),0);
+  return `<button class="row" data-c="${esc(c.id)}"><div class="dbox"><b>${esc((c.nome||'?').trim()[0]||'?').toUpperCase()}</b></div><div><div class="t">${esc(c.nome)}</div><div class="s">${esc([c.tipo,c.tel,c.insta?'@'+c.insta.replace(/^@/,''):''].filter(Boolean).join(' · '))}</div></div><div class="r"><span class="sm mu nw">${gs.length} gig${gs.length===1?'':'s'}</span>${tot?`<span class="money">${brl(tot)}</span>`:''}</div></button>`}).join(''):`<div class="empty">${Object.keys(S.contacts).length?'Nada encontrado.':'Nenhum contato ainda. Eles também são criados sozinhos quando você preenche o contratante de uma gig.'}</div>`;
+}
+
+/* kit */
+function rMais(){
+ const C=cfg(),[k,t]=kitP();
+ $('#ring').style.setProperty('--p',t?k/t*100:0);$('#ringN').textContent=k+'/'+t;
+ $('#kitG').innerHTML=GRUPOS.map(g=>`<option>${g}</option>`).join('');
+ const gs=[...new Set([...GRUPOS,...C.checklist.map(x=>x.g)])];
+ $('#kit').innerHTML=gs.map(g=>{const it=C.checklist.filter(x=>x.g===g);return it.length?`<div class="grp">${esc(g)}</div>`+it.map(x=>`<div class="ck${x.ok?' ok':''}"><label><input type="checkbox" data-k="${esc(x.id)}"${x.ok?' checked':''}><span>${esc(x.t)}</span></label><button class="x" data-kx="${esc(x.id)}" aria-label="Remover ${esc(x.t)}">×</button></div>`).join(''):''}).join('')||'<p class="mu">Lista vazia.</p>';
+ const ae=document.activeElement;
+ if(!(ae&&ae.closest('#tpls')))$('#tpls').innerHTML=C.templates.map(x=>`<div class="tpl"><div class="tplh"><input class="inp" data-tn="${esc(x.id)}" value="${esc(x.n)}" aria-label="Nome do modelo"><button class="x" data-tx="${esc(x.id)}" aria-label="Apagar modelo">×</button></div><textarea class="inp" data-tt="${esc(x.id)}" aria-label="Texto do modelo">${esc(x.x)}</textarea></div>`).join('');
+ setSync($('#sync').dataset.s,$('#sync').lastElementChild.textContent);
+ if(document.activeElement?.id!=='vhPad')$('#vhPad').value=cfg().vh||'';
+}
+
+/* ---------- sheet: gig editor ---------- */
+const ov=$('#ov'),sh=$('#sheet');
+let dirty=false,downOv=false;
+const closeSheet=()=>{ov.classList.remove('on');sh.innerHTML='';dirty=false};
+const softClose=()=>{if(dirty)toast('Tem alteração não salva — use Salvar ou Cancelar');else closeSheet()};
+sh.addEventListener('input',e=>{if(e.target.id!=='f_tpl')dirty=true});
+sh.addEventListener('change',e=>{if(e.target.id!=='f_tpl')dirty=true});
+ov.addEventListener('pointerdown',e=>{downOv=e.target===ov});
+const F=(id,lab,inp,w)=>`<div class="f${w?' w':''}"><label for="${id}">${lab}</label>${inp}</div>`;
+const I=(id,v,t,ex)=>`<input class="inp" id="${id}" type="${t||'text'}" value="${esc(v??'')}" ${ex||''}>`;
+const Sel=(id,opts,v)=>`<select class="inp" id="${id}">${opts.map(o=>Array.isArray(o)?o:[o,o]).map(([k,l])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+function openGig(id,date){
+ const old=id&&S.gigs[id];
+ const g=old?clean(old):{id:nid('g'),nome:'',tipo:'Aniversário',data:date||today(),ini:'',fim:'',status:'consulta',cob:'fechado',vh:vhDef()||'',hid:'',cache:'',sinal:'',sinalPago:false,pago:false,conf:false};
+ const C=cfg();
+ sh.innerHTML=`<div class="sh"><h2 style="font-size:30px">${old?'Editar gig':'Nova gig'}</h2><button class="x" data-close aria-label="Fechar">×</button></div>
+ ${old?`<div class="quick">${ctel(g)?`<a class="btn sm" href="${esc(waUrl(ctel(g)))}" target="_blank" rel="noopener">WhatsApp</a>`:''}${navBtns(g,'btn sm')}<button class="btn sm" id="gCopy">Copiar resumo</button><button class="btn sm" id="gDup">Duplicar</button></div>`:''}
+ <form id="gf" novalidate>
+ <fieldset class="fs"><legend>Evento</legend>
+  ${F('f_nome','Nome do evento',I('f_nome',g.nome,'text','required placeholder="Ex.: Aniversário da Marina"'),1)}
+  ${F('f_casa','Casa de show',Sel('f_casa',[['','Nenhuma (gig avulsa)'],...casas().map(h=>[h.id,h.nome])],g.hid||''))}
+  ${F('f_tipo','Tipo',Sel('f_tipo',TIPOS,g.tipo))}
+  ${F('f_status','Status',Sel('f_status',Object.entries(ST),g.status))}
+ </fieldset>
+ <fieldset class="fs"><legend>Data e horário</legend>
+  ${F('f_data','Data',I('f_data',g.data,'date'))}
+  ${F('f_per','Horário',Sel('f_per',Object.entries(PER),perOf(g)))}
+  <div class="w" id="f_warn"></div>
+  ${F('f_cheg','Chegada / montagem',I('f_cheg',g.cheg,'time'))}
+  <div class="f" id="w_ini"><label for="f_ini">Início do set</label>${I('f_ini',g.ini,'time')}</div>
+  <div class="f" id="w_fim"><label for="f_fim">Fim do set</label>${I('f_fim',g.fim,'time')}</div>
+ </fieldset>
+ <fieldset class="fs"><legend>Local</legend>
+  ${F('f_local','Local',I('f_local',g.local,'text','placeholder="Salão, bar, casa…"'))}
+  ${F('f_end','Endereço',I('f_end',g.endereco,'text','placeholder="Rua, número, cidade"'))}
+  ${GM?`<div class="f w acw"><label for="f_q">Buscar no mapa</label><input class="inp" id="f_q" placeholder="Nome do lugar ou endereço" autocomplete="off"></div>
+  <div class="w"><div class="mmap" id="f_map"></div><p class="sm mu" style="margin:6px 0 0" id="f_geo"></p></div>`:''}
+  <div class="f w"><label for="f_maps">Link do Google Maps (opcional)</label><div style="display:flex;gap:8px">${I('f_maps',g.maps,'url','placeholder="https://maps.app.goo.gl/…"')}<a class="btn sm" id="f_find" href="#" target="_blank" rel="noopener">Buscar</a></div></div>
+ </fieldset>
+ <fieldset class="fs"><legend>Contratante</legend>
+  ${F('f_cn','Nome',I('f_cn',cname(g),'text','list="clist" autocomplete="off"'))}
+  ${F('f_tel','WhatsApp',I('f_tel',ctel(g),'tel','placeholder="49 99999-9999" inputmode="tel"'))}
+  <datalist id="clist">${Object.values(S.contacts).map(c=>`<option value="${esc(c.nome)}">`).join('')}</datalist>
+ </fieldset>
+ <fieldset class="fs"><legend>Valores</legend>
+  ${F('f_cob','Cobrança',Sel('f_cob',[['fechado','Valor fechado'],['hora','Por hora'],['fat','Pelo faturamento']],g.cob||'fechado'))}
+  <div class="f" id="w_pct"><label for="f_pct">% combinado (se tiver)</label>${I('f_pct',g.pct,'number','inputmode="decimal" step="0.1" min="0" placeholder="Ex.: 10"')}</div>
+  <div class="f" id="w_fat"><label for="f_fat">Faturamento da noite (depois)</label>${I('f_fat',g.fat,'number','inputmode="decimal" step="0.01" min="0"')}</div>
+  <div class="f" id="w_cache"><label for="f_cache" id="l_cache">Cachê (R$)</label>${I('f_cache',g.cache,'number','inputmode="decimal" step="0.01" min="0"')}</div>
+  <div class="f" id="w_vh"><label for="f_vh">Valor por hora (R$)</label>${I('f_vh',g.vh,'number','inputmode="decimal" step="0.01" min="0"')}</div>
+  <div class="f" id="w_hp"><label for="f_hp">Horas previstas</label>${I('f_hp',g.hp,'number','inputmode="decimal" step="0.5" min="0" placeholder="Ex.: 4"')}</div>
+  <div class="f w" id="f_calc" style="font-weight:600"></div>
+  <div class="f"><label class="tg"><input type="checkbox" id="f_ts"${num(g.sinal)?' checked':''}>Tem sinal?</label></div>
+  <div class="f" id="w_sinal"><label for="f_sinal">Sinal (R$)</label>${I('f_sinal',g.sinal,'number','inputmode="decimal" step="0.01" min="0"')}</div>
+  ${F('f_desp','Despesas (transporte, ajudante…)',I('f_desp',g.desp,'number','inputmode="decimal" step="0.01" min="0"'))}
+  <div class="f"><label class="tg" id="w_sp"><input type="checkbox" id="f_sp"${g.sinalPago?' checked':''}>Sinal pago</label><label class="tg"><input type="checkbox" id="f_pg"${g.pago?' checked':''}>Recebi tudo</label></div>
+ </fieldset>
+ <fieldset class="fs"><legend>Detalhes</legend>
+  ${F('f_est','Estilos / pedidos de música',`<textarea class="inp" id="f_est" placeholder="Ex.: sertanejo e funk até meia-noite, depois eletrônica. Não tocar…">${esc(g.estilo)}</textarea>`,1)}
+  ${F('f_obs','Observações',`<textarea class="inp" id="f_obs" placeholder="Som próprio? Tomada perto do booth? Alimentação?">${esc(g.obs)}</textarea>`,1)}
+  <div class="f w"><label class="tg"><input type="checkbox" id="f_conf"${g.conf?' checked':''}>Detalhes confirmados com o contratante</label></div>
+ </fieldset>
+ <div class="msgbox"><div class="f"><label for="f_tpl">Mensagem pronta</label>${Sel('f_tpl',C.templates.map(t=>[t.id,t.n]),'')}</div>
+  <textarea class="inp" id="f_msg" readonly style="margin-top:8px"></textarea>
+  <div class="addrow"><button type="button" class="btn sm" id="mCopy">Copiar mensagem</button><a class="btn sm" id="mWa" href="#" target="_blank" rel="noopener">Enviar no WhatsApp</a></div></div>
+ <div id="gErr" class="err"></div>
+ <div class="foot"><div>${old?'<button type="button" class="btn dng" id="gDel">Excluir</button>':''}</div><div><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Salvar</button></div></div>
+ </form>`;
+ ov.classList.add('on');dirty=false;
+ const v=id=>$('#'+id).value.trim(),ck=id=>$('#'+id).checked;
+ const geo={lat:g.lat??null,lng:g.lng??null};
+ if(GM)geoField({q:'#f_q',map:'#f_map',note:'#f_geo',geo,onPick:p=>{if(!v('f_local'))$('#f_local').value=p.nome;$('#f_end').value=p.endereco;if(p.maps)$('#f_maps').value=p.maps;dirty=true}});
+ const read=()=>({...g,nome:v('f_nome'),tipo:v('f_tipo'),status:v('f_status'),data:v('f_data'),cheg:v('f_cheg'),per:v('f_per'),ini:v('f_per')==='hora'?v('f_ini'):'',fim:v('f_per')==='hora'?v('f_fim'):'',local:v('f_local'),endereco:v('f_end'),maps:okLink(v('f_maps')),lat:geo.lat,lng:geo.lng,cnome:v('f_cn'),tel:v('f_tel'),hid:v('f_casa'),cob:v('f_cob'),vh:v('f_vh'),hp:v('f_hp'),pct:v('f_pct'),fat:v('f_fat'),cache:v('f_cob')==='hora'?'':v('f_cache'),sinal:ck('f_ts')?v('f_sinal'):'',desp:v('f_desp'),sinalPago:ck('f_ts')&&ck('f_sp'),pago:ck('f_pg'),estilo:v('f_est'),obs:v('f_obs'),conf:ck('f_conf')});
+ const msg=()=>{const t=C.templates.find(t=>t.id===$('#f_tpl').value);const x=read();x.cid=null;return t?fill(t.x,x):''};
+ const upCalc=()=>{const x=read(),hr=x.cob==='hora',ft=x.cob==='fat',ph=x.per==='hora',ts=ck('f_ts');
+  $('#w_ini').style.display=$('#w_fim').style.display=ph?'':'none';$('#w_sinal').style.display=$('#w_sp').style.display=ts?'':'none';
+  $('#w_vh').style.display=hr?'':'none';$('#w_hp').style.display=hr&&!(ph&&x.ini&&x.fim)?'':'none';$('#w_cache').style.display=hr?'none':'';$('#w_pct').style.display=$('#w_fat').style.display=ft?'':'none';$('#l_cache').textContent=ft?'Valor que recebi (R$)':'Cachê (R$)';
+  if(ft){$('#f_calc').textContent=num(x.cache)?`Valor final: ${brl(x.cache)}`:num(x.pct)&&num(x.fat)?`${fatTxt(x)} de ${brl(x.fat)} = ${brl(val(x))}`:'Sem valor fechado. Depois da noite, preencha o faturamento (se for por %) ou direto o valor que você recebeu.';return}
+  $('#f_calc').textContent=hr?(hrs(x)?`${x.per==='hora'&&x.ini&&x.fim?'':'≈ '}${fh(hrs(x))} de set × ${brl(x.vh)} = ${brl(val(x))}${x.per==='hora'&&x.ini&&x.fim?'':' (estimado)'}`:(x.per==='hora'?'Preencha início e fim do set':'Sem horário fixo')+'. Se souber mais ou menos quantas horas vai tocar, preencha "Horas previstas" para ter uma estimativa.'):''};
+ const upWarn=()=>{const d=v('f_data'),b=d?blkOn(d):[],o=d?gigs().filter(x=>x.id!==g.id&&x.data===d&&x.status!=='cancelado'&&x.status!=='realizado'):[];
+  $('#f_warn').innerHTML=b.length||o.length?`<p class="warn" style="margin:0">${esc([b.length?'Você tem compromisso nesse dia: '+b.map(blkTxt).join(', '):'',o.length?'Já tem gig nesse dia: '+o.map(x=>x.nome).join(', '):''].filter(Boolean).join('. '))}.</p>`:''};
+ const upMsg=()=>{upCalc();upWarn();$('#f_msg').value=msg()};upMsg();
+ $('#f_casa').onchange=()=>{const h=S.casas[$('#f_casa').value];if(!h)return;const c=h.cid&&S.contacts[h.cid];
+  if(!v('f_nome'))$('#f_nome').value=h.nome;$('#f_local').value=h.nome;if(h.endereco)$('#f_end').value=h.endereco;if(h.maps)$('#f_maps').value=h.maps;if(h.lat!=null){geo.lat=h.lat;geo.lng=h.lng;geo.set&&geo.set()}if(c){$('#f_cn').value=c.nome;$('#f_tel').value=c.tel||''}
+  $('#f_tipo').value='Bar / balada';$('#f_cob').value=h.cob||'hora';
+  if(h.cob==='fat'){$('#f_pct').value=h.pct||''}else if(h.cob==='fechado'){if(num(h.vn))$('#f_cache').value=h.vn}else $('#f_vh').value=num(h.vh)||vhDef()||'';
+  if(!old){$('#f_per').value=perOf(h);if(h.ini)$('#f_ini').value=h.ini;if(h.fim)$('#f_fim').value=h.fim;if($('#f_status').value==='consulta')$('#f_status').value='confirmado'}
+  upMsg()};
+ $('#gf').addEventListener('input',upMsg);$('#gf').addEventListener('change',upMsg);
+ $('#mCopy').onclick=()=>copy(msg());
+ $('#f_find').onclick=e=>{const q=addr({local:v('f_local'),endereco:v('f_end')});if(!q){e.preventDefault();$('#gErr').textContent='Escreva o local ou o endereço para buscar.';return}e.currentTarget.href=mapUrl(q)};
+ $('#mWa').onclick=e=>{const tel=v('f_tel');if(!digits(tel)){e.preventDefault();$('#gErr').textContent='Preencha o WhatsApp do contratante.';return}e.currentTarget.href=waUrl(tel,msg())};
+ if(old){
+  $('#gCopy').onclick=()=>{const x=read();copy([x.nome,fmtD(x.data)+(hor(x)?' · '+hor(x):''),x.cheg?'Chegada: '+x.cheg:'',x.local,x.endereco,x.cnome?'Contato: '+x.cnome+(x.tel?' '+x.tel:''):'',val(x)?'Cachê: '+brl(val(x)):'',x.estilo?'Músicas: '+x.estilo:'',x.obs].filter(Boolean).join('\n'))};
+  $('#gDup').onclick=()=>{const x=read();x.id=nid('g');x.status='consulta';x.sinalPago=x.pago=x.conf=false;x.upd=Date.now();delete x.ex;linkContact(x);put('g',x);openGig(x.id);toast('Gig duplicada — ajuste a data')};
+  $('#gDel').onclick=()=>{const f=$('.foot');f.innerHTML=`<span class="err">Excluir esta gig de vez?</span><div><button type="button" class="btn ghost" id="dNo">Não</button><button type="button" class="btn dng" id="dYes">Excluir</button></div>`;
+   $('#dNo').onclick=()=>openGig(id);$('#dYes').onclick=()=>{del('g',id);closeSheet();toast('Gig excluída')}};
+ }
+ $('#gf').onsubmit=e=>{e.preventDefault();const x=read();
+  if(v('f_maps')&&!x.maps){$('#gErr').textContent='O link do mapa precisa começar com https://';$('#f_maps').focus();return}
+  if(!x.nome){$('#gErr').textContent='Dê um nome ao evento.';$('#f_nome').focus();return}
+  if(!/^\d{4}-\d\d-\d\d$/.test(x.data)){$('#gErr').textContent='Escolha a data.';$('#f_data').focus();return}
+  if(!old||old.status!==x.status)x.upd=Date.now();
+  if(x.cob==='hora'){if(!num(x.vh)){$('#gErr').textContent='Coloque o valor por hora.';$('#f_vh').focus();return}x.cache=val(x)}
+  delete x.ex;linkContact(x);put('g',x);closeSheet();toast('Gig salva');
+ };
+ setTimeout(()=>{if(!old)$('#f_nome')?.focus()},50);
+}
+function linkContact(x){
+ const n=(x.cnome||'').trim();if(!n){x.cid=null;return}
+ let c=Object.values(S.contacts).find(c=>(c.nome||'').trim().toLowerCase()===n.toLowerCase());
+ if(!c){c={id:nid('c'),nome:n,tipo:'Contratante',tel:x.tel||'',insta:'',obs:''};put('c',c)}
+ else if(x.tel&&!c.tel){c={...c,tel:x.tel};put('c',c)}
+ x.cid=c.id;
+}
+function openContact(id){
+ const old=id&&S.contacts[id],c=old?clean(old):{id:nid('c'),nome:'',tipo:'Contratante',tel:'',insta:'',obs:''};
+ const gs=gigs().filter(g=>g.cid===c.id);
+ sh.innerHTML=`<div class="sh"><h2 style="font-size:30px">${old?'Contato':'Novo contato'}</h2><button class="x" data-close aria-label="Fechar">×</button></div>
+ ${old&&(c.tel||c.insta)?`<div class="quick">${c.tel?`<a class="btn sm" href="${esc(waUrl(c.tel))}" target="_blank" rel="noopener">WhatsApp</a>`:''}${c.insta?`<a class="btn sm" href="https://instagram.com/${esc(encodeURIComponent(c.insta.replace(/^@/,'')))}" target="_blank" rel="noopener">Instagram</a>`:''}</div>`:''}
+ <form id="cf" novalidate><fieldset class="fs"><legend>Dados</legend>
+ ${F('c_nome','Nome',I('c_nome',c.nome,'text','required'),1)}
+ ${F('c_tipo','Tipo',Sel('c_tipo',CTIPOS,c.tipo))}
+ ${F('c_tel','WhatsApp',I('c_tel',c.tel,'tel','inputmode="tel"'))}
+ ${F('c_insta','Instagram',I('c_insta',c.insta,'text','placeholder="@perfil"'))}
+ ${F('c_obs','Notas',`<textarea class="inp" id="c_obs" placeholder="Como conheceu, preferências, forma de pagamento…">${esc(c.obs)}</textarea>`,1)}
+ </fieldset>
+ ${gs.length?`<div style="margin-bottom:16px"><h3>Gigs com este contato</h3><div class="rows">${gs.map(gigRow).join('')}</div></div>`:''}
+ <div id="cErr" class="err"></div>
+ <div class="foot"><div>${old?'<button type="button" class="btn dng" id="cDel">Excluir</button>':''}</div><div><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Salvar</button></div></div></form>`;
+ ov.classList.add('on');dirty=false;
+ const v=i=>$('#'+i).value.trim();
+ $('#cf').onsubmit=e=>{e.preventDefault();const x={...c,nome:v('c_nome'),tipo:v('c_tipo'),tel:v('c_tel'),insta:v('c_insta').replace(/^@/,''),obs:v('c_obs')};
+  if(!x.nome){$('#cErr').textContent='Coloque um nome.';return}delete x.ex;put('c',x);closeSheet();toast('Contato salvo')};
+ if(old)$('#cDel').onclick=()=>{const f=$('.foot');f.innerHTML=`<span class="err">Excluir contato? As gigs continuam.</span><div><button type="button" class="btn ghost" id="dNo">Não</button><button type="button" class="btn dng" id="dYes">Excluir</button></div>`;
+  $('#dNo').onclick=()=>openContact(id);$('#dYes').onclick=()=>{gs.forEach(g=>{if(!g.cnome)put('g',{...g,cnome:c.nome})});del('c',id);closeSheet();toast('Contato excluído')}};
+}
+
+/* ---------- sheet: casa ---------- */
+function newNight(h,date){
+ const c=h.cid&&S.contacts[h.cid];
+ const x={id:nid('g'),nome:h.nome,tipo:'Bar / balada',data:date,per:perOf(h),ini:h.ini||'',fim:h.fim||'',local:h.nome,endereco:h.endereco||'',maps:h.maps||'',lat:h.lat??null,lng:h.lng??null,cid:h.cid||null,cnome:c?c.nome:'',tel:'',hid:h.id,status:dd(date)<0?'realizado':'confirmado',cob:h.cob||'hora',vh:num(h.vh)||vhDef()||'',pct:h.cob==='fat'?(h.pct||''):'',cache:h.cob==='fechado'?num(h.vn):'',sinal:'',sinalPago:false,pago:false,conf:true,upd:Date.now()};
+ if(x.cob==='hora')x.cache=val(x);
+ put('g',x);return x;
+}
+function openCasa(id){
+ const old=id&&S.casas[id],h=old?clean(old):{id:nid('h'),nome:'',endereco:'',cid:null,cob:'hora',vh:'',vn:'',ini:'23:00',fim:'03:00',dias:[],obs:''};
+ const c=h.cid&&S.contacts[h.cid];
+ sh.innerHTML=`<div class="sh"><h2 style="font-size:30px">${old?esc(h.nome):'Nova casa'}</h2><button class="x" data-close aria-label="Fechar">×</button></div>
+ ${old?`<div id="hNights"></div>`:''}
+ <form id="hf" novalidate>
+ <fieldset class="fs"><legend>A casa</legend>
+  ${F('h_nome','Nome',I('h_nome',h.nome,'text','placeholder="Ex.: Bar Toca do Lobo"'),1)}
+  ${F('h_end','Endereço',I('h_end',h.endereco,'text'),1)}
+  ${GM?`<div class="f w acw"><label for="h_q">Buscar no mapa</label><input class="inp" id="h_q" placeholder="Nome do lugar ou endereço" autocomplete="off"></div>
+  <div class="w"><div class="mmap" id="h_map"></div><p class="sm mu" style="margin:6px 0 0" id="h_geo"></p></div>`:''}
+  <div class="f w"><label for="h_maps">Link do Google Maps (opcional)</label>${I('h_maps',h.maps,'url','placeholder="https://maps.app.goo.gl/…"')}</div>
+  ${F('h_cn','Contato (quem te chama)',I('h_cn',c?c.nome:'','text','list="clist2" autocomplete="off"'))}
+  ${F('h_tel','WhatsApp do contato',I('h_tel',c?c.tel:'','tel','inputmode="tel"'))}
+  <datalist id="clist2">${Object.values(S.contacts).map(c=>`<option value="${esc(c.nome)}">`).join('')}</datalist>
+ </fieldset>
+ <fieldset class="fs"><legend>Noite padrão</legend>
+  ${F('h_per','Horário',Sel('h_per',Object.entries(PER),perOf(h)))}
+  <div class="f" id="h_iw"><label for="h_ini">Início do set</label>${I('h_ini',h.ini,'time')}</div>
+  <div class="f" id="h_fw"><label for="h_fim">Fim do set</label>${I('h_fim',h.fim,'time')}</div>
+  ${F('h_cob','Como paga',Sel('h_cob',[['hora','Por hora'],['fechado','Valor fechado por noite'],['fat','Pelo faturamento']],h.cob))}
+  <div class="f" id="h_vhw"><label for="h_vh">Valor por hora (R$)</label>${I('h_vh',h.vh,'number',`inputmode="decimal" step="0.01" min="0" placeholder="${vhDef()?'Padrão: '+esc(vhDef()):''}"`)}</div>
+  <div class="f" id="h_pcw"><label for="h_pct">% do faturamento (se tiver)</label>${I('h_pct',h.pct,'number','inputmode="decimal" step="0.1" min="0"')}</div>
+  <div class="f" id="h_vnw"><label for="h_vn">Valor por noite (R$)</label>${I('h_vn',h.vn,'number','inputmode="decimal" step="0.01" min="0"')}</div>
+  <div class="f w"><label>Dias em que costuma tocar</label><div class="wdays">${DIA.map((d,i)=>`<label><input type="checkbox" name="hd" value="${i}"${(h.dias||[]).includes(i)?' checked':''}>${d}</label>`).join('')}</div><p class="sm mu" style="margin:6px 0 0">Só para sugerir datas. Nenhuma noite é criada sozinha.</p></div>
+  ${F('h_obs','Notas',`<textarea class="inp" id="h_obs" placeholder="Quando paga, quem é o responsável, regras da casa…">${esc(h.obs)}</textarea>`,1)}
+ </fieldset>
+ <div id="hErr" class="err"></div>
+ <div class="foot"><div>${old?'<button type="button" class="btn dng" id="hDel">Excluir</button>':''}</div><div><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Salvar</button></div></div></form>`;
+ ov.classList.add('on');dirty=false;
+ const v=i=>$('#'+i).value.trim();
+ const geo={lat:h.lat??null,lng:h.lng??null};
+ if(GM)geoField({q:'#h_q',map:'#h_map',note:'#h_geo',geo,onPick:p=>{if(!v('h_nome'))$('#h_nome').value=p.nome;$('#h_end').value=p.endereco;if(p.maps)$('#h_maps').value=p.maps;dirty=true}});
+ const tog=()=>{const c=$('#h_cob').value,ph=$('#h_per').value==='hora';$('#h_iw').style.display=$('#h_fw').style.display=ph?'':'none';$('#h_vhw').style.display=c==='hora'?'':'none';$('#h_vnw').style.display=c==='fechado'?'':'none';$('#h_pcw').style.display=c==='fat'?'':'none'};tog();$('#h_cob').onchange=$('#h_per').onchange=tog;
+ if(old)rNights(id);
+ $('#hf').onsubmit=e=>{e.preventDefault();
+  const x={...h,nome:v('h_nome'),endereco:v('h_end'),maps:okLink(v('h_maps')),lat:geo.lat,lng:geo.lng,per:v('h_per'),ini:v('h_per')==='hora'?v('h_ini'):'',fim:v('h_per')==='hora'?v('h_fim'):'',cob:v('h_cob'),vh:v('h_vh'),vn:v('h_vn'),pct:v('h_pct'),obs:v('h_obs'),dias:$$('#hf input[name=hd]:checked').map(i=>+i.value)};
+  if(!x.nome){$('#hErr').textContent='Coloque o nome da casa.';return}
+  const t={cnome:v('h_cn'),tel:v('h_tel')};linkContact(t);x.cid=t.cid||null;
+  delete x.ex;put('h',x);
+  if(!old){openCasa(x.id);toast('Casa salva — agora toque nas datas para lançar noites')}else{closeSheet();toast('Casa salva')}
+ };
+ if(old)$('#hDel').onclick=()=>{const f=$('#hf .foot');f.innerHTML=`<span class="err">Excluir a casa? As noites lançadas continuam na agenda.</span><div><button type="button" class="btn ghost" id="dNo">Não</button><button type="button" class="btn dng" id="dYes">Excluir</button></div>`;
+  $('#dNo').onclick=()=>openCasa(id);$('#dYes').onclick=()=>{del('h',id);closeSheet();toast('Casa excluída')}};
+}
+function rNights(id){
+ const box=$('#hNights'),h=S.casas[id];if(!box||!h)return;
+ const mine=gigs().filter(g=>g.hid===id&&g.status!=='cancelado'),byD={};mine.forEach(g=>byD[g.data]=g);
+ const t=new Date(),days=[],dias=(h.dias||[]).length?h.dias:[5,6];
+ for(let i=-14;i<=49;i++){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i),k=ds(d);if(dias.includes(d.getDay())||byD[k])days.push(k)}
+ const ym=today().slice(0,7),s=casaStats(h,ym),all=casaStats(h);
+ const unpaid=mine.filter(g=>g.status==='realizado'&&falta(g)>0),past=mine.filter(g=>g.status==='confirmado'&&dd(g.data)<0);
+ box.innerHTML=`<div class="quick">${h.cid&&S.contacts[h.cid]?.tel?`<a class="btn sm" href="${esc(waUrl(S.contacts[h.cid].tel))}" target="_blank" rel="noopener">WhatsApp</a>`:''}${navBtns({...h,local:h.nome},'btn sm')}</div>
+ <div class="mini"><div><b>${s.n}</b><span>noites no mês</span></div><div><b>${fh(s.h)}</b><span>horas no mês</span></div><div><b>${brl(s.v)}</b><span>ganho no mês</span></div><div><b style="color:${all.f?'var(--ac)':'inherit'}">${brl(all.f)}</b><span>a receber</span></div></div>
+ ${unpaid.length||past.length?`<div class="quick">${past.length?`<button class="btn sm" data-act="casaReal" data-id="${esc(id)}">Marcar ${past.length} noite${past.length>1?'s':''} passada${past.length>1?'s':''} como tocada${past.length>1?'s':''}</button>`:''}${unpaid.length?`<button class="btn sm pri" data-act="casaPago" data-id="${esc(id)}">Recebi ${brl(unpaid.reduce((a,g)=>a+falta(g),0))} (${unpaid.length} noite${unpaid.length>1?'s':''})</button>`:''}</div>`:''}
+ <h3>Noites</h3><p class="sm mu" style="margin:0">Toque numa data livre para lançar a noite. Toque numa noite lançada para editar ou excluir.</p>
+ <div class="nights">${days.map(k=>{const g=byD[k],d=pd(k),bl=!g&&blkOn(k)[0];return `<button type="button" class="nt${g?' on':''}${dd(k)<0?' past':''}${bl?' blk':''}" ${g?`data-s="${esc(g.status)}" data-g="${esc(g.id)}"`:bl?`data-blkmsg="${esc(blkTxt(bl))}"`:`data-night="${esc(id)}" data-date="${k}"`}><span>${DIA[d.getDay()]}</span><b>${d.getDate()}</b><span>${MES[d.getMonth()]}${g&&g.pago?' · pago':''}</span></button>`}).join('')}</div>
+ <div class="addrow" style="margin:4px 0 18px"><input class="inp" type="date" id="hOther" style="flex:0 1 200px" value="${today()}"><button type="button" class="btn sm" data-night="${esc(id)}" data-other="1">Lançar noite nesta data</button></div>`;
+}
+
+/* ---------- sheet: compromisso pessoal ---------- */
+function openBlock(id,date){
+ const old=id&&S.blocks[id],b=old?clean(old):{id:nid('b'),titulo:'',data:date||today(),ate:'',ini:'',fim:'',obs:''};
+ sh.innerHTML=`<div class="sh"><h2 style="font-size:30px">${old?'Compromisso':'Compromisso pessoal'}</h2><button class="x" data-close aria-label="Fechar">×</button></div>
+ <p class="mu sm" style="margin:-4px 0 14px">Bloqueia o dia na agenda para você não marcar gig em cima. Se tentar marcar, o app avisa.</p>
+ <form id="bf" novalidate><fieldset class="fs"><legend>O quê e quando</legend>
+ ${F('b_t','O que é',I('b_t',b.titulo,'text','placeholder="Ex.: Confraternização da firma"'),1)}
+ ${F('b_d','Dia',I('b_d',b.data,'date'))}
+ ${F('b_a','Até (se for mais de um dia)',I('b_a',b.ate,'date'))}
+ ${F('b_i','Começa (opcional)',I('b_i',b.ini,'time'))}
+ ${F('b_f','Termina (opcional)',I('b_f',b.fim,'time'))}
+ ${F('b_o','Notas',`<textarea class="inp" id="b_o">${esc(b.obs)}</textarea>`,1)}
+ </fieldset><div id="bErr" class="err"></div>
+ <div class="foot"><div>${old?'<button type="button" class="btn dng" id="bDel">Excluir</button>':''}</div><div><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Salvar</button></div></div></form>`;
+ ov.classList.add('on');dirty=false;
+ const v=i=>$('#'+i).value.trim();
+ $('#bf').onsubmit=e=>{e.preventDefault();const x={...b,titulo:v('b_t'),data:v('b_d'),ate:v('b_a'),ini:v('b_i'),fim:v('b_f'),obs:v('b_o')};
+  if(!x.titulo){$('#bErr').textContent='Diga o que é.';return}if(!x.data){$('#bErr').textContent='Escolha o dia.';return}
+  if(x.ate&&x.ate<x.data)x.ate='';if(x.ate===x.data)x.ate='';
+  delete x.ex;put('b',x);closeSheet();
+  const cl=gigs().filter(g=>g.status!=='cancelado'&&g.status!=='realizado'&&g.data>=x.data&&g.data<=(x.ate||x.data));
+  toast(cl.length?'Salvo — atenção: já tem gig nesse período':'Dia bloqueado')};
+ if(old)$('#bDel').onclick=()=>{del('b',id);closeSheet();toast('Compromisso excluído')};
+}
+
+/* ---------- actions ---------- */
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){toast('Não deu pra copiar automático — segure o texto e copie')}}
+function quickAct(a,id){
+ if(a==='casaReal'||a==='casaPago'){const m=gigs().filter(g=>g.hid===id);let n=0;
+  m.forEach(g=>{if(a==='casaReal'&&g.status==='confirmado'&&dd(g.data)<0){put('g',{...g,status:'realizado',upd:Date.now()});n++}
+   if(a==='casaPago'&&g.status==='realizado'&&falta(g)>0){put('g',{...g,pago:true});n++}});
+  toast(a==='casaReal'?`${n} noite${n>1?'s':''} marcada${n>1?'s':''} como tocada${n>1?'s':''}`:`${n} noite${n>1?'s':''} paga${n>1?'s':''}`);if($('#hNights'))rNights(id);return}
+ const g=S.gigs[id];if(!g)return;const x={...g};
+ if(a==='sinal')x.sinalPago=true;if(a==='pago')x.pago=true;if(a==='conf')x.conf=true;if(a==='realizado'){x.status='realizado';x.upd=Date.now()}if(a==='cancelar'){x.status='cancelado';x.upd=Date.now()}
+ put('g',x);toast({sinal:'Sinal marcado como pago',pago:'Pagamento registrado',conf:'Marcado como confirmado',realizado:'Gig realizada',cancelar:'Marcada como cancelada'}[a])}
+function loadEx(){
+ const t=new Date(),D=n=>ds(new Date(t.getFullYear(),t.getMonth(),t.getDate()+n)),ago=n=>Date.now()-n*864e5;
+ const c1={id:nid('c'),nome:'Marina Costa',tipo:'Contratante',tel:'49 99912-3456',insta:'',obs:'Indicação de uma amiga',ex:1},c2={id:nid('c'),nome:'Bar Toca do Lobo',tipo:'Casa / bar',tel:'49 3322-1100',insta:'tocadolobo',obs:'Paga no fim da noite, via Pix',ex:1},c3={id:nid('c'),nome:'Juliana Eventos',tipo:'Cerimonialista',tel:'49 99877-6655',insta:'',obs:'',ex:1};
+ [c1,c2,c3].forEach(c=>put('c',c));
+ [{nome:'Aniversário 30 anos da Marina',tipo:'Aniversário',data:D(5),cheg:'20:30',ini:'22:00',fim:'02:00',local:'Salão Vila Real',endereco:'Chapecó, SC',cid:c1.id,status:'confirmado',cache:900,sinal:300,sinalPago:true,estilo:'Anos 2000 e funk no começo, sertanejo depois da meia-noite',upd:ago(10)},
+  {nome:'Casamento Ana e Pedro',tipo:'Casamento',data:D(40),cheg:'17:00',ini:'20:00',fim:'03:00',local:'Espaço Verde',cid:c3.id,status:'proposta',cache:2500,sinal:800,upd:ago(5)},
+  {nome:'Formatura de Enfermagem',tipo:'Formatura',data:D(62),ini:'23:00',fim:'04:00',local:'A definir',status:'consulta',cache:1800,sinal:500,upd:ago(1)},
+  {nome:'Confraternização de fim de ano',tipo:'Corporativo',data:D(-9),ini:'19:00',fim:'23:00',local:'Associação comercial',status:'realizado',cache:700,sinal:200,sinalPago:true,upd:ago(9)},
+  {nome:'15 anos da Laura',tipo:'15 anos',data:D(-24),ini:'21:00',fim:'02:00',local:'Clube Recreativo',status:'realizado',cache:1200,sinal:400,sinalPago:true,pago:true,upd:ago(24)}
+ ].forEach(g=>put('g',{id:nid('g'),...g,ex:1}));
+ const h={id:nid('h'),nome:'Bar Toca do Lobo',endereco:'Chapecó, SC',cid:c2.id,cob:'hora',vh:120,vn:'',ini:'23:00',fim:'03:00',dias:[5,6],obs:'Residência. Paga por noite, via Pix, no fim da noite ou no dia seguinte.',ex:1};put('h',h);
+ for(let i=-20;i<=20;i++){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i);if(d.getDay()!==5&&d.getDay()!==6)continue;if((i>0&&d.getDay()===6&&i>9)||i===5)continue;
+  const x=newNight(h,ds(d));const y={...x,ex:1};if(i<0){y.status=i<-3?'realizado':'confirmado';y.pago=i<-8}put('g',y)}
+}
+function delEx(){Object.values(S.gigs).filter(g=>g.ex).forEach(g=>del('g',g.id));Object.values(S.contacts).filter(c=>c.ex).forEach(c=>del('c',c.id));Object.values(S.casas).filter(c=>c.ex).forEach(c=>del('h',c.id));Object.values(S.blocks).filter(c=>c.ex).forEach(c=>del('b',c.id));toast('Exemplos apagados')}
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button,a,[data-g],[data-c]');if(!t)return;
+ if(t.matches('[data-close]'))return closeSheet();
+ if(t.matches('[data-new]')){const d=t.dataset.new;return openGig(null,d||undefined)}
+ if(t.matches('[data-act]')){e.stopPropagation();return quickAct(t.dataset.act,t.dataset.id)}
+ if(t.dataset.g){e.preventDefault();return openGig(t.dataset.g)}
+ if(t.dataset.c)return openContact(t.dataset.c);
+ if(t.dataset.h){e.preventDefault();return openCasa(t.dataset.h)}
+ if(t.dataset.b)return openBlock(t.dataset.b);
+ if(t.dataset.ag){agMode=t.dataset.ag;$$('#agSeg button').forEach(b=>b.setAttribute('aria-pressed',b===t));$('#agCal').style.display=agMode==='cal'?'':'none';$('#agMap').style.display=agMode==='map'?'':'none';return rAgenda()}
+ if(t.dataset.pick)return;
+ if(t.matches('[data-newb]'))return openBlock(null,t.dataset.newb);
+ if(t.dataset.blkmsg)return toast('Dia bloqueado: '+t.dataset.blkmsg);
+ if(t.matches('[data-newh]'))return openCasa(null);
+ if(t.dataset.cs){cSeg=t.dataset.cs;return rCasas()}
+ if(t.dataset.night){const h=S.casas[t.dataset.night];if(!h)return;const d=t.dataset.other?$('#hOther').value:t.dataset.date;if(!d)return;
+  const ex=gigs().find(g=>g.hid===h.id&&g.data===d&&g.status!=='cancelado');if(ex)return openGig(ex.id);
+  newNight(h,d);const bk=blkOn(d);toast(bk.length?'Noite lançada, mas você tem compromisso: '+bk[0].titulo:'Noite lançada: '+fmtD(d));if($('#hNights'))rNights(h.id);return}
+ if(t.dataset.d){sel=t.dataset.d;const d=pd(sel);if(d.getMonth()!==cm){cm=d.getMonth();cy=d.getFullYear()}return rAgenda()}
+ if(t.dataset.p){gPer=t.dataset.p;$$('#gPer button').forEach(b=>b.setAttribute('aria-pressed',b===t));return rGigs()}
+ if(t.dataset.s2){gSt=t.dataset.s2;return rGigs()}
+ if(t.dataset.kx){const C=cfg();C.checklist=C.checklist.filter(x=>x.id!==t.dataset.kx);saveCfg(1);return rMais()}
+ if(t.dataset.tx){const C=cfg();C.templates=C.templates.filter(x=>x.id!==t.dataset.tx);saveCfg(1);$('#tpls').innerHTML='';return rMais()}
+ switch(t.id){
+  case 'addTop':return openGig(null,view==='agenda'?sel:undefined);
+  case 'exLoad':return loadEx();
+  case 'exDel':return delEx();
+  case 'newC':return cSeg==='casas'?openCasa(null):openContact(null);
+  case 'calPrev':cm--;if(cm<0){cm=11;cy--}return rAgenda();
+  case 'calNext':cm++;if(cm>11){cm=0;cy++}return rAgenda();
+  case 'meBtn':return locateMe();
+  case 'logout':return doLogout();
+  case 'calToday':{const n=new Date();cy=n.getFullYear();cm=n.getMonth();sel=today();return rAgenda()}
+  case 'yPrev':gy--;return rGrana();
+  case 'yNext':gy++;return rGrana();
+  case 'kitAdd':{const v=$('#kitT').value.trim();if(!v)return $('#kitT').focus();cfg().checklist.push({id:nid('k'),t:v,g:$('#kitG').value,ok:false});$('#kitT').value='';saveCfg(1);return rMais()}
+  case 'kitReset':cfg().checklist.forEach(x=>x.ok=false);saveCfg(1);return rMais();
+  case 'tplAdd':cfg().templates.push({id:nid('t'),n:'Novo modelo',x:'Oi {contratante}! '});saveCfg(1);$('#tpls').innerHTML='';document.activeElement?.blur();return rMais();
+  case 'bkCopy':return copy(JSON.stringify({app:'gabredj',v:1,gigs:S.gigs,contacts:S.contacts,casas:S.casas,blocks:S.blocks,cfg:cfg()}));
+  case 'bkImp':{try{const b=JSON.parse($('#bkIn').value);if(!b||typeof b!=='object'||!b.gigs)throw 0;
+    Object.values(b.contacts||{}).forEach(c=>c&&c.id&&put('c',c));Object.values(b.casas||{}).forEach(c=>c&&c.id&&put('h',c));Object.values(b.blocks||{}).forEach(c=>c&&c.id&&c.data&&put('b',c));Object.values(b.gigs).forEach(g=>g&&g.id&&g.data&&put('g',g));if(b.cfg&&Array.isArray(b.cfg.checklist)){S.cfg={checklist:b.cfg.checklist,templates:b.cfg.templates||cfg().templates};saveCfg(1)}
+    $('#bkMsg').textContent='Backup importado.';$('#bkIn').value='';render()}catch(err){$('#bkMsg').textContent='Esse texto não parece um backup válido.'}return}
+ }
+});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.k){const x=cfg().checklist.find(x=>x.id===t.dataset.k);if(x){x.ok=t.checked;saveCfg();rMais()}}
+});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='gq')rGigs();if(t.id==='cq')rCasas();
+ if(t.id==='vhPad'){cfg().vh=t.value;saveCfg()}
+ if(t.dataset.tn||t.dataset.tt){const x=cfg().templates.find(x=>x.id===(t.dataset.tn||t.dataset.tt));if(x){if(t.dataset.tn)x.n=t.value;else x.x=t.value;saveCfg()}}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))softClose();if(e.key==='Enter'&&e.target.id==='kitT'){e.preventDefault();$('#kitAdd').click()}});
+ov.addEventListener('click',e=>{if(e.target===ov&&downOv)softClose();downOv=false});
+window.addEventListener('hashchange',route);
+route();
+
+/* ---------- Google Maps ---------- */
+var GM=false,gmLib=null;
+const CFG=window.APP_CONFIG||{};
+const DARK=[{elementType:'geometry',stylers:[{color:'#22121b'}]},{elementType:'labels.text.fill',stylers:[{color:'#b9a2a3'}]},{elementType:'labels.text.stroke',stylers:[{color:'#170c12'}]},{featureType:'road',elementType:'geometry',stylers:[{color:'#3a2330'}]},{featureType:'road.highway',elementType:'geometry',stylers:[{color:'#5a3444'}]},{featureType:'water',elementType:'geometry',stylers:[{color:'#0f0a14'}]},{featureType:'poi',elementType:'geometry',stylers:[{color:'#2a1620'}]},{featureType:'poi.park',elementType:'geometry',stylers:[{color:'#1f2a1c'}]},{featureType:'transit',stylers:[{visibility:'off'}]}];
+const HOME={lat:-27.1004,lng:-52.6152};
+const SCOL={consulta:'#b9a4ff',proposta:'#6fc3ff',confirmado:'#4fd18b',realizado:'#e8ded3',cancelado:'#7d6670'};
+function loadMaps(){
+ if(!CFG.googleMapsKey)return Promise.resolve(null);
+ return new Promise(res=>{
+  window.__gmReady=async()=>{try{const [m,mk,pl]=await Promise.all([google.maps.importLibrary('maps'),google.maps.importLibrary('marker'),google.maps.importLibrary('places')]);res({...m,...mk,...pl})}catch(e){console.warn(e);res(null)}};
+  const sc=document.createElement('script');
+  sc.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(CFG.googleMapsKey)+'&v=weekly&loading=async&language=pt-BR&region=BR&callback=__gmReady';
+  sc.async=true;sc.onerror=()=>res(null);document.head.appendChild(sc);
+  setTimeout(()=>res(null),15000);
+ });
+}
+const pin=(color,shape)=>({path:shape==='sq'?'M -7,-7 L 7,-7 L 7,7 L -7,7 z':google.maps.SymbolPath.CIRCLE,scale:shape==='sq'?1:8,fillColor:color,fillOpacity:1,strokeColor:'#170c12',strokeWeight:2});
+const mkMap=(el,center,zoom)=>new gmLib.Map(el,{center,zoom,styles:DARK,disableDefaultUI:true,zoomControl:true,gestureHandling:'cooperative',clickableIcons:false});
+
+/* busca de endereço + mini mapa com pino arrastável */
+function geoField({q,map,note,geo,onPick}){
+ const inp=$(q),el=$(map),nt=$(note);if(!inp||!el)return;
+ const m=mkMap(el,geo.lat!=null?{lat:geo.lat,lng:geo.lng}:HOME,geo.lat!=null?16:12);
+ const mk=new gmLib.Marker({map:m,draggable:true,icon:pin('#ff6a3d'),visible:geo.lat!=null,position:geo.lat!=null?{lat:geo.lat,lng:geo.lng}:HOME});
+ const say=()=>{nt.textContent=geo.lat!=null?'Pino salvo. Arraste para ajustar o ponto exato da entrada.':'Busque o lugar acima ou toque no mapa para marcar o ponto.'};
+ geo.set=()=>{const p={lat:geo.lat,lng:geo.lng};mk.setPosition(p);mk.setVisible(true);m.panTo(p);m.setZoom(16);say()};
+ mk.addListener('dragend',()=>{const p=mk.getPosition();geo.lat=p.lat();geo.lng=p.lng();dirty=true;say()});
+ m.addListener('click',e=>{geo.lat=e.latLng.lat();geo.lng=e.latLng.lng();dirty=true;geo.set()});
+ say();
+ const wrap=inp.parentElement;let box=null,tok=new gmLib.AutocompleteSessionToken(),tm,seq=0;
+ const close=()=>{box&&box.remove();box=null};
+ inp.addEventListener('input',()=>{clearTimeout(tm);const text=inp.value.trim();if(text.length<3)return close();
+  tm=setTimeout(async()=>{const my=++seq;
+   try{const {suggestions}=await gmLib.AutocompleteSuggestion.fetchAutocompleteSuggestions({input:text,sessionToken:tok,includedRegionCodes:['br'],language:'pt-BR',locationBias:{center:geo.lat!=null?{lat:geo.lat,lng:geo.lng}:HOME,radius:50000}});
+    if(my!==seq)return;close();if(!suggestions.length)return;
+    box=document.createElement('div');box.className='ac';box.addEventListener('mousedown',e=>e.preventDefault());
+    suggestions.slice(0,5).forEach(sg=>{const pp=sg.placePrediction;if(!pp)return;const b=document.createElement('button');b.type='button';b.dataset.pick='1';
+     const t1=document.createElement('b');t1.textContent=pp.mainText?pp.mainText.toString():pp.text.toString();const t2=document.createElement('span');t2.textContent=pp.secondaryText?pp.secondaryText.toString():'';b.append(t1,t2);
+     b.onclick=async()=>{close();try{const pl=pp.toPlace();await pl.fetchFields({fields:['displayName','formattedAddress','location','googleMapsURI']});
+      geo.lat=pl.location.lat();geo.lng=pl.location.lng();geo.set();inp.value='';tok=new gmLib.AutocompleteSessionToken();
+      onPick({nome:pl.displayName||'',endereco:pl.formattedAddress||'',maps:okLink(pl.googleMapsURI)})}catch(e){toast('Não consegui buscar esse lugar')}};
+     box.appendChild(b)});
+    wrap.appendChild(box)}catch(e){console.warn(e)}},280)});
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();if(e.key==='Escape'){close();e.stopPropagation()}});
+ inp.addEventListener('blur',()=>setTimeout(close,250));
+}
+
+/* aba Agenda > Mapa */
+let bigMap=null,bigMks=[],me=null,meMk=null;
+const km=(a,b)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const fkm=d=>d<1?Math.round(d*1000)+' m':(d<10?d.toFixed(1).replace('.',','):Math.round(d))+' km';
+function mapItems(){
+ const g=gigs().filter(x=>hasGeo(x)&&x.status!=='cancelado'&&x.status!=='realizado'&&dd(x.data)>=0&&!x.hid).map(x=>({k:'g',o:x,t:x.nome,s:fmtD(x.data)+(horD(x)?' · '+horD(x):''),c:SCOL[x.status]}));
+ const h=casas().filter(hasGeo).map(x=>{const nx=gigs().find(y=>y.hid===x.id&&y.status==='confirmado'&&dd(y.data)>=0);return{k:'h',o:x,t:x.nome,s:nx?'Próxima noite: '+fmtD(nx.data):'Casa de show',c:'#ff6a3d'}});
+ return [...h,...g];
+}
+function rMapView(){
+ const L=mapItems();
+ if(gmLib){
+  if(!bigMap)bigMap=mkMap($('#bigMap'),HOME,12);
+  bigMks.forEach(m=>m.setMap(null));bigMks=[];
+  const iw=bigMap.__iw||(bigMap.__iw=new gmLib.InfoWindow());
+  const bd=new google.maps.LatLngBounds();
+  L.forEach(it=>{const p={lat:it.o.lat,lng:it.o.lng};bd.extend(p);
+   const m=new gmLib.Marker({map:bigMap,position:p,icon:pin(it.c,it.k==='h'?'sq':''),title:it.t});
+   m.addListener('click',()=>{const d=document.createElement('div');d.style.cssText='font:14px Inter,sans-serif;max-width:220px';
+    const b=document.createElement('b');b.textContent=it.t;const s=document.createElement('div');s.textContent=it.s;s.style.margin='2px 0 8px';
+    const a=document.createElement('a');a.href=routeUrl(it.o);a.target='_blank';a.rel='noopener';a.textContent='Rota no Maps';a.style.cssText='color:#c2410c;font-weight:600';
+    d.append(b,s,a);iw.setContent(d);iw.open({map:bigMap,anchor:m})});
+   bigMks.push(m)});
+  if(me)bd.extend(me);
+  if(L.length+(me?1:0)>1)bigMap.fitBounds(bd,40);else if(L.length)bigMap.setCenter({lat:L[0].o.lat,lng:L[0].o.lng});
+ }
+ const rows=L.map(it=>({...it,d:me?km(me,{lat:it.o.lat,lng:it.o.lng}):null})).sort((a,b)=>me?a.d-b.d:0);
+ const sem=gigs().filter(x=>!hasGeo(x)&&!x.hid&&x.status!=='cancelado'&&x.status!=='realizado'&&dd(x.data)>=0).length;
+ $('#mapList').innerHTML=(rows.length?rows.map(it=>`<div class="pend" data-l="2"><i style="background:${it.c}"></i><div><div class="t" ${it.k==='g'?`data-g="${esc(it.o.id)}"`:`data-h="${esc(it.o.id)}"`}>${esc(it.t)}</div><div class="s">${esc(it.s)}${it.d!=null?' · '+fkm(it.d)+' em linha reta':''}</div></div><a class="btn sm" href="${esc(routeUrl(it.o))}" target="_blank" rel="noopener">Rota</a></div>`).join(''):'<p class="mu" style="margin:0">Nenhum lugar com pino ainda. Ao editar uma gig ou casa, use "Buscar no mapa".</p>')+(sem?`<p class="sm mu" style="margin:10px 0 0">${sem} gig${sem>1?'s':''} futura${sem>1?'s':''} sem pino no mapa.</p>`:'');
+}
+function locateMe(){
+ if(!navigator.geolocation)return toast('Este navegador não informa a localização');
+ toast('Procurando você…');
+ navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude};
+  if(gmLib&&bigMap){if(!meMk)meMk=new gmLib.Marker({map:bigMap,icon:{path:google.maps.SymbolPath.CIRCLE,scale:7,fillColor:'#4f9dff',fillOpacity:1,strokeColor:'#fff',strokeWeight:2},title:'Você'});meMk.setPosition(me)}
+  rMapView()},e=>toast(e.code===1?'Permita o acesso à localização nas configurações do navegador':'Não consegui achar sua localização'),{enableHighAccuracy:true,timeout:12000});
+}
+loadMaps().then(l=>{if(!l)return;gmLib=l;GM=true;$('#agSegW').style.display='';if(view==='agenda'&&agMode==='map')rMapView()});
+
+/* ---------- Supabase: login e sincronização ---------- */
+let sb=null,uid=null,chan=null;
+function toRow(id,b){return{user_id:uid,id,kind:b.k||'cfg',data:b,updated_at:new Date().toISOString()}}
+const q=async pr=>{const {error}=await pr;if(error)throw Object.assign(new Error(error.message),{code:/fetch|network/i.test(error.message)?'unavailable':'db'})};
+const shim={doc:id=>({set:b=>q(sb.from('items').upsert(toRow(id,b))),delete:()=>q(sb.from('items').delete().eq('user_id',uid).eq('id',id))})};
+function applyRow(id,v,n){v=clean(v||{});if(v.k==='g')n.gigs[id]=v;else if(v.k==='c')n.contacts[id]=v;else if(v.k==='h')n.casas[id]=v;else if(v.k==='b')n.blocks[id]=v;else if(id==='cfg'){delete v.k;n.cfg=v}}
+function dropRow(id){delete S.gigs[id];delete S.contacts[id];delete S.casas[id];delete S.blocks[id]}
+async function pull(first){
+ const {data,error}=await sb.from('items').select('id,data').eq('user_id',uid).limit(10000);
+ if(error){setSync('err','Sem conexão — usando cópia local');return}
+ col=shim;setSync('ok','Salvo na nuvem');
+ if(first&&!data.length){const had=Object.keys(S.gigs).length+Object.keys(S.contacts).length+Object.keys(S.casas).length+Object.keys(S.blocks).length;
+  if(had){Object.values(S.contacts).forEach(x=>put('c',x));Object.values(S.casas).forEach(x=>put('h',x));Object.values(S.blocks).forEach(x=>put('b',x));Object.values(S.gigs).forEach(x=>put('g',x))}
+  if(had||S.cfg)saveCfg(1);return}
+ const n={gigs:{},contacts:{},casas:{},blocks:{},cfg:S.cfg};
+ data.forEach(r=>applyRow(r.id,r.data,n));S=n;cache();render();
+}
+function live(){
+ if(chan)sb.removeChannel(chan);
+ chan=sb.channel('items-'+uid).on('postgres_changes',{event:'*',schema:'public',table:'items',filter:'user_id=eq.'+uid},p=>{
+  if(p.eventType==='DELETE'){if(p.old&&p.old.id){dropRow(p.old.id)}}
+  else if(p.new&&p.new.id){if(p.new.id!=='cfg')dropRow(p.new.id);applyRow(p.new.id,p.new.data,S)}
+  cache();render()}).subscribe();
+}
+async function start(session){
+ const nu=session&&session.user;
+ if(!nu){uid=null;col=null;$('#login').classList.add('on');return}
+ if(uid===nu.id)return;
+ const prev=(()=>{try{return localStorage.getItem('gabredj:uid')}catch(e){return null}})();
+ if(prev&&prev!==nu.id){S={gigs:{},contacts:{},casas:{},blocks:{},cfg:null};cache();render()}
+ try{localStorage.setItem('gabredj:uid',nu.id)}catch(e){}
+ uid=nu.id;$('#login').classList.remove('on');$('#whoami').textContent='Conectado como '+(nu.email||'');
+ await pull(true);live();
+}
+async function doLogout(){if(!sb)return;await sb.auth.signOut();if(chan)sb.removeChannel(chan);chan=null;uid=null;col=null;
+ S={gigs:{},contacts:{},casas:{},blocks:{},cfg:null};try{localStorage.removeItem(LK);localStorage.removeItem('gabredj:uid')}catch(e){}
+ location.hash='inicio';render();$('#login').classList.add('on')}
+$('#lf').onsubmit=async e=>{e.preventDefault();const em=$('#lEmail').value.trim(),m=$('#lMsg');
+ if(!/^\S+@\S+\.\S+$/.test(em)){m.textContent='Digite um e-mail válido.';return}
+ if(!sb){m.textContent='Configuração do Supabase ausente (config.js).';return}
+ m.textContent='Enviando…';
+ const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});
+ m.textContent=error?'Não deu: '+error.message:'Pronto! Abra o link que chegou em '+em+' neste mesmo aparelho.'};
+if(window.supabase&&CFG.supabaseUrl&&CFG.supabaseKey){
+ sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,detectSessionInUrl:true}});
+ sb.auth.getSession().then(({data})=>start(data.session));
+ sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_OUT'){return}start(session)});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&uid)pull(false)});
+}else{setSync('local','Salvo neste aparelho');$('#lMsg').textContent='Falta configurar o Supabase no config.js.';$('#login').classList.add('on')}
+}
+</script>
+</body>
+</html>
