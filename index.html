@@ -1134,7 +1134,8 @@ async function enablePush(){
 async function testPush(){
  if(!sb)return;toast('Mandando…');
  const {data,error}=await sb.functions.invoke('lembretes',{body:{test:true}});
- toast(error?'A função de avisos ainda não está no ar':data&&data.enviados?'Teste enviado — deve chegar em segundos':'Nenhum aparelho registrado. Toque em Ativar avisos.');
+ let st=error&&error.context&&error.context.status;if(error)console.warn(error);
+ toast(error?(st===404||/Failed to send|NotFound/i.test(error.name+error.message)?'A função de avisos ainda não está no ar':'Erro na função de avisos'+(st?' ('+st+')':'')+'. Veja os logs dela no Supabase.'):data&&data.enviados?'Teste enviado — deve chegar em segundos':'Nenhum aparelho registrado. Toque em Ativar avisos.');
 }
 
 if(window.supabase&&CFG.supabaseUrl&&CFG.supabaseKey){
