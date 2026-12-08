@@ -10,6 +10,9 @@ create table if not exists public.items (
 
 alter table public.items enable row level security;
 
+-- projetos novos do Supabase não liberam tabelas novas para a API sozinhos
+grant select, insert, update, delete on public.items to authenticated;
+
 create policy "items: ler os meus"      on public.items for select to authenticated using ((select auth.uid()) = user_id);
 create policy "items: criar os meus"    on public.items for insert to authenticated with check ((select auth.uid()) = user_id);
 create policy "items: editar os meus"   on public.items for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
