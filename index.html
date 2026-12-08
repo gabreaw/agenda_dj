@@ -316,6 +316,7 @@ code{background:var(--s2);padding:1px 5px;border-radius:5px;font-size:13px;overf
    <div class="card">
     <div class="hrow" style="margin-bottom:4px"><h3>Conta e backup</h3><button class="btn sm ghost" id="logout">Sair</button></div>
     <p class="sm mu" style="margin:0 0 6px" id="whoami"></p>
+    <div class="addrow" style="margin:0 0 12px"><input class="inp" id="newPass" type="password" autocomplete="new-password" placeholder="Nova senha (mín. 8)" style="flex:1 1 180px"><button class="btn" id="setPass">Salvar senha</button></div>
     <p class="sm mu" style="margin:0 0 10px" id="storeInfo"></p>
     <div class="addrow" style="margin-top:0"><button class="btn" id="bkCopy">Copiar backup</button></div>
     <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Restaurar de um backup</summary>
@@ -371,7 +372,9 @@ code{background:var(--s2);padding:1px 5px;border-radius:5px;font-size:13px;overf
  <p class="mu" style="margin:0">Agenda, casas, cachês e contatos do DJ num lugar só. Entre com seu e-mail: mandamos um link de acesso, sem senha.</p>
  <form id="lf" novalidate style="display:flex;flex-direction:column;gap:10px">
   <input class="inp" id="lEmail" type="email" autocomplete="email" placeholder="seu@email.com" required>
-  <button class="btn pri">Receber link de acesso</button>
+  <input class="inp" id="lPass" type="password" autocomplete="current-password" placeholder="Senha (se já criou uma)">
+  <button class="btn pri" id="lGo">Entrar</button>
+  <p class="sm mu" style="margin:0">Sem senha ainda? Deixe em branco e mandamos um link por e-mail. Depois de entrar, crie uma senha em Kit → Conta para não depender do e-mail.</p>
  </form>
  <p id="lMsg" class="sm" style="margin:0;min-height:20px"></p>
 </div></div>
@@ -920,6 +923,8 @@ document.addEventListener('click',e=>{
   case 'calNext':cm++;if(cm>11){cm=0;cy++}return rAgenda();
   case 'meBtn':return locateMe();
   case 'logout':return doLogout();
+  case 'setPass':{const pw=$('#newPass').value;if(pw.length<8)return toast('A senha precisa ter pelo menos 8 caracteres');
+   sb&&sb.auth.updateUser({password:pw}).then(({error})=>{if(error)toast('Não deu: '+error.message);else{$('#newPass').value='';toast('Senha salva. Agora dá pra entrar com e-mail e senha.')}});return}
   case 'calToday':{const n=new Date();cy=n.getFullYear();cm=n.getMonth();sel=today();return rAgenda()}
   case 'yPrev':gy--;return rGrana();
   case 'yNext':gy++;return rGrana();
@@ -1068,12 +1073,13 @@ async function start(session){
 async function doLogout(){if(!sb)return;await sb.auth.signOut();if(chan)sb.removeChannel(chan);chan=null;uid=null;col=null;
  S={gigs:{},contacts:{},casas:{},blocks:{},cfg:null};try{localStorage.removeItem(LK);localStorage.removeItem('gabredj:uid')}catch(e){}
  location.hash='inicio';render();$('#login').classList.add('on')}
-$('#lf').onsubmit=async e=>{e.preventDefault();const em=$('#lEmail').value.trim(),m=$('#lMsg');
+$('#lf').onsubmit=async e=>{e.preventDefault();const em=$('#lEmail').value.trim(),pw=$('#lPass').value,m=$('#lMsg');
  if(!/^\S+@\S+\.\S+$/.test(em)){m.textContent='Digite um e-mail válido.';return}
  if(!sb){m.textContent='Configuração do Supabase ausente (config.js).';return}
- m.textContent='Enviando…';
+ m.textContent=pw?'Entrando…':'Enviando…';
+ if(pw){const {error}=await sb.auth.signInWithPassword({email:em,password:pw});m.textContent=error?(/invalid/i.test(error.message)?'E-mail ou senha errados.':'Não deu: '+error.message):'';return}
  const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});
- m.textContent=error?'Não deu: '+error.message:'Pronto! Abra o link que chegou em '+em+' neste mesmo aparelho.'};
+ m.textContent=error?(/rate limit/i.test(error.message)?'Muitos e-mails em pouco tempo. Espere um pouco ou entre com senha.':'Não deu: '+error.message):'Pronto! Abra o link que chegou em '+em+' neste mesmo aparelho.'};
 if(window.supabase&&CFG.supabaseUrl&&CFG.supabaseKey){
  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,detectSessionInUrl:true}});
  sb.auth.getSession().then(({data})=>start(data.session));
