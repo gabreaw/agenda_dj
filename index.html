@@ -309,6 +309,17 @@ code{background:var(--s2);padding:1px 5px;border-radius:5px;font-size:13px;overf
     <button class="btn sm" id="tplAdd">+ Novo modelo</button>
    </div>
    <div class="card" style="margin-bottom:18px">
+    <h3>Avisos no celular</h3>
+    <p class="sm mu" style="margin:0 0 10px" id="pushInfo">Lembretes da véspera e do dia da gig, dos seus compromissos e um resumo do que está pendente.</p>
+    <div class="addrow" style="margin-top:0"><button class="btn pri" id="pushOn">Ativar avisos</button><button class="btn" id="pushTest" style="display:none">Mandar teste</button></div>
+    <div id="pushPrefs" style="margin-top:10px">
+     <label class="tg"><input type="checkbox" id="pp_vespera">Véspera de gig e de compromisso</label>
+     <label class="tg"><input type="checkbox" id="pp_dia">No dia da gig</label>
+     <label class="tg"><input type="checkbox" id="pp_pend">Resumo diário do que está pendente</label>
+     <div class="addrow"><label for="pp_hora" style="align-self:center;font-weight:600">Horário dos avisos</label><select class="inp" id="pp_hora" style="flex:0 1 120px"></select></div>
+    </div>
+   </div>
+   <div class="card" style="margin-bottom:18px">
     <h3>Seu valor por hora</h3>
     <p class="sm mu" style="margin:0 0 10px">Usado em gigs cobradas por hora quando a casa não tem valor próprio. Dá pra mudar em cada gig.</p>
     <div class="addrow" style="margin-top:0"><input class="inp" id="vhPad" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Ex.: 100" style="flex:0 1 180px"><span class="mu" style="align-self:center">R$ por hora</span></div>
@@ -633,6 +644,7 @@ function rMais(){
  if(!(ae&&ae.closest('#tpls')))$('#tpls').innerHTML=C.templates.map(x=>`<div class="tpl"><div class="tplh"><input class="inp" data-tn="${esc(x.id)}" value="${esc(x.n)}" aria-label="Nome do modelo"><button class="x" data-tx="${esc(x.id)}" aria-label="Apagar modelo">×</button></div><textarea class="inp" data-tt="${esc(x.id)}" aria-label="Texto do modelo">${esc(x.x)}</textarea></div>`).join('');
  setSync($('#sync').dataset.s,$('#sync').lastElementChild.textContent);
  if(document.activeElement?.id!=='vhPad')$('#vhPad').value=cfg().vh||'';
+ try{rPush()}catch(e){}
 }
 
 /* ---------- sheet: gig editor ---------- */
@@ -922,6 +934,8 @@ document.addEventListener('click',e=>{
   case 'calPrev':cm--;if(cm<0){cm=11;cy--}return rAgenda();
   case 'calNext':cm++;if(cm>11){cm=0;cy++}return rAgenda();
   case 'meBtn':return locateMe();
+  case 'pushOn':return enablePush();
+  case 'pushTest':return testPush();
   case 'logout':return doLogout();
   case 'setPass':{const pw=$('#newPass').value;if(pw.length<8)return toast('A senha precisa ter pelo menos 8 caracteres');
    sb&&sb.auth.updateUser({password:pw}).then(({error})=>{if(error)toast('Não deu: '+error.message);else{$('#newPass').value='';toast('Senha salva. Agora dá pra entrar com e-mail e senha.')}});return}
@@ -938,6 +952,7 @@ document.addEventListener('click',e=>{
  }
 });
 document.addEventListener('change',e=>{const t=e.target;
+ if(t.id&&t.id.startsWith('pp_')){const P=cfg().push=cfg().push||{};P.vespera=$('#pp_vespera').checked;P.dia=$('#pp_dia').checked;P.pend=$('#pp_pend').checked;P.hora=$('#pp_hora').value;saveCfg(1);toast('Preferência salva');return}
  if(t.dataset.k){const x=cfg().checklist.find(x=>x.id===t.dataset.k);if(x){x.ok=t.checked;saveCfg();rMais()}}
 });
 document.addEventListener('input',e=>{const t=e.target;
@@ -1081,6 +1096,46 @@ $('#lf').onsubmit=async e=>{e.preventDefault();const em=$('#lEmail').value.trim(
  if(pw){const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(!error&&window.PasswordCredential){try{navigator.credentials.store(new PasswordCredential({id:em,password:pw}))}catch(e){}}m.textContent=error?(/invalid/i.test(error.message)?'E-mail ou senha errados.':'Não deu: '+error.message):'';return}
  const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});
  m.textContent=error?(/rate limit/i.test(error.message)?'Muitos e-mails em pouco tempo. Espere um pouco ou entre com senha.':'Não deu: '+error.message):'Pronto! Abra o link que chegou em '+em+' neste mesmo aparelho.'};
+/* ---------- avisos (push) ---------- */
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent),standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+let swReg=null;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').then(r=>{swReg=r;rPush()}).catch(e=>console.warn('sw',e));
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!!CFG.vapidPublicKey;
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+var pushReady=false;
+async function rPush(){
+ if(!pushReady)return;
+ const info=$('#pushInfo'),on=$('#pushOn'),te=$('#pushTest');if(!info)return;
+ const P=cfg().push||{};$('#pp_vespera').checked=P.vespera!==false;$('#pp_dia').checked=P.dia!==false;$('#pp_pend').checked=P.pend!==false;
+ const hs=$('#pp_hora');if(!hs.options.length)hs.innerHTML=Array.from({length:15},(_,i)=>{const h=pad(i+7)+':00';return `<option>${h}</option>`}).join('');hs.value=P.hora||'10:00';
+ if(!pushOK()){on.style.display='none';te.style.display='none';info.textContent=isIOS&&!standalone?'No iPhone, os avisos só funcionam no app da tela inicial: no Safari, toque em Compartilhar → Adicionar à Tela de Início e abra por lá.':'Este navegador não aceita avisos.';return}
+ let sub=null;try{const r=swReg||await navigator.serviceWorker.getRegistration();sub=r&&await r.pushManager.getSubscription()}catch(e){}
+ const ok=Notification.permission==='granted'&&sub;
+ on.textContent=ok?'Avisos ativos neste aparelho':'Ativar avisos';on.disabled=!!ok;te.style.display=ok?'':'none';
+ info.textContent=Notification.permission==='denied'?'Os avisos foram bloqueados. Libere em Ajustes → Notificações → Bookou e volte aqui.':ok?'Pronto. Escolha abaixo o que quer receber e o horário.':'Lembretes da véspera e do dia da gig, dos seus compromissos e um resumo do que está pendente.';
+}
+pushReady=true;rPush();
+async function enablePush(){
+ if(!pushOK())return rPush();
+ const perm=await Notification.requestPermission();
+ if(perm!=='granted'){rPush();return toast('Sem permissão, não dá pra mandar avisos')}
+ if(!sb||!uid)return toast('Entre na sua conta primeiro');
+ try{const reg=swReg||await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(CFG.vapidPublicKey)});
+  const j=sub.toJSON();
+  const {error}=await sb.from('push_subscriptions').upsert({endpoint:j.endpoint,user_id:uid,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:navigator.userAgent.slice(0,200)});
+  if(error)throw error;
+  const P=cfg().push=cfg().push||{};P.on=true;saveCfg(1);
+  toast('Avisos ativados');rPush();
+ }catch(e){console.error(e);toast('Não deu pra ativar: '+(e.message||e))}
+}
+async function testPush(){
+ if(!sb)return;toast('Mandando…');
+ const {data,error}=await sb.functions.invoke('lembretes',{body:{test:true}});
+ toast(error?'A função de avisos ainda não está no ar':data&&data.enviados?'Teste enviado — deve chegar em segundos':'Nenhum aparelho registrado. Toque em Ativar avisos.');
+}
+
 if(window.supabase&&CFG.supabaseUrl&&CFG.supabaseKey){
  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,detectSessionInUrl:true}});
  sb.auth.getSession().then(({data})=>start(data.session));

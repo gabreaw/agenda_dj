@@ -32,3 +32,11 @@ No app antigo: **Kit → Copiar backup**. No novo, depois de entrar: **Kit → R
 - `config.js`: URLs e chaves públicas
 - `schema.sql`: tabela `items` com RLS (cada usuário só vê os próprios dados) e realtime
 - `manifest.webmanifest` e `icon-*.png`: para instalar no celular ("Adicionar à tela inicial")
+
+## Avisos no celular (push)
+1. **SQL Editor**: rode `push.sql`.
+2. **Edge Functions → Deploy a new function → Via editor**: nome `lembretes`, cole `supabase/functions/lembretes/index.ts` e publique. Nos detalhes da função, **desligue "Verify JWT"** (a função confere o login por conta própria).
+   - Pelo terminal: `supabase functions deploy lembretes --no-verify-jwt --project-ref shksqmampkyzuppaavos`
+3. **Edge Functions → Secrets**: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `CRON_SECRET` (valores no arquivo privado que não vai para o Git).
+4. **SQL Editor**: rode `cron.sql` com o `CRON_SECRET` no lugar de `COLE_O_CRON_SECRET`. A função passa a rodar a cada 15 min.
+5. No app (iPhone: pelo ícone da tela inicial): **Kit → Avisos no celular → Ativar avisos**, depois **Mandar teste**.
