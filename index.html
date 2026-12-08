@@ -1084,7 +1084,7 @@ async function start(session){
  if(prev&&prev!==nu.id){S={gigs:{},contacts:{},casas:{},blocks:{},cfg:null};cache();render()}
  try{localStorage.setItem('gabredj:uid',nu.id)}catch(e){}
  uid=nu.id;$('#login').classList.remove('on');$('#whoami').textContent='Conectado como '+(nu.email||'');
- await pull(true);live();
+ await pull(true);live();try{rPush()}catch(e){}
 }
 async function doLogout(){if(!sb)return;await sb.auth.signOut();if(chan)sb.removeChannel(chan);chan=null;uid=null;col=null;
  S={gigs:{},contacts:{},casas:{},blocks:{},cfg:null};try{localStorage.removeItem(LK);localStorage.removeItem('gabredj:uid')}catch(e){}
@@ -1112,7 +1112,8 @@ async function rPush(){
  if(!pushOK()||(isIOS&&!standalone)){on.style.display='none';te.style.display='none';info.textContent=isIOS&&!standalone?'No iPhone, os avisos só funcionam com o Bookou instalado como app. No Safari: Compartilhar → Adicionar à Tela de Início, com "Abrir como App Web" ligado. Depois abra pelo ícone.':'Este navegador não aceita avisos.';return}
  let sub=null;try{const r=swReg||await navigator.serviceWorker.getRegistration();sub=r&&await r.pushManager.getSubscription()}catch(e){}
  const ok=Notification.permission==='granted'&&sub;
- on.textContent=ok?'Avisos ativos neste aparelho':'Ativar avisos';on.disabled=!!ok;te.style.display=ok?'':'none';
+ if(ok&&sb&&uid){const j=sub.toJSON();sb.from('push_subscriptions').upsert({endpoint:j.endpoint,user_id:uid,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:navigator.userAgent.slice(0,200)}).then(({error})=>{if(error)console.warn('push sync',error)})}
+ on.textContent=ok?'Avisos ativos · registrar de novo':'Ativar avisos';te.style.display=ok?'':'none';
  info.textContent=Notification.permission==='denied'?'Os avisos foram bloqueados. Libere em Ajustes → Notificações → Bookou e volte aqui.':ok?'Pronto. Escolha abaixo o que quer receber e o horário.':'Lembretes da véspera e do dia da gig, dos seus compromissos e um resumo do que está pendente.';
 }
 pushReady=true;rPush();
