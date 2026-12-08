@@ -1,0 +1,6 @@
+{
+  "redirects": [
+    { "source": "/(.*)", "has": [{ "type": "host", "value": "agenda-dj-three.vercel.app" }], "destination": "https://bookou.vercel.app/$1", "permanent": true },
+    { "source": "/(.*)", "has": [{ "type": "host", "value": "agenda-dj-gabre2.vercel.app" }], "destination": "https://bookou.vercel.app/$1", "permanent": true }
+  ]
+}

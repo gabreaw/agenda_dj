@@ -370,9 +370,9 @@ code{background:var(--s2);padding:1px 5px;border-radius:5px;font-size:13px;overf
  <h1 class="wm" aria-label="Bookou">b<i class="o"></i><i class="o"></i>kou</h1>
  <p class="tag">Fechou a data? <em>Bookou.</em></p>
  <p class="mu" style="margin:0">Agenda, casas, cachês e contatos do DJ num lugar só. Entre com seu e-mail: mandamos um link de acesso, sem senha.</p>
- <form id="lf" novalidate style="display:flex;flex-direction:column;gap:10px">
-  <input class="inp" id="lEmail" type="email" autocomplete="email" placeholder="seu@email.com" required>
-  <input class="inp" id="lPass" type="password" autocomplete="current-password" placeholder="Senha (se já criou uma)">
+ <form id="lf" method="post" action="#" novalidate style="display:flex;flex-direction:column;gap:10px">
+  <input class="inp" id="lEmail" name="email" type="email" autocomplete="username" placeholder="seu@email.com" required>
+  <input class="inp" id="lPass" name="password" type="password" autocomplete="current-password" placeholder="Senha (se já criou uma)">
   <button class="btn pri" id="lGo">Entrar</button>
   <p class="sm mu" style="margin:0">Sem senha ainda? Deixe em branco e mandamos um link por e-mail. Depois de entrar, crie uma senha em Kit → Conta para não depender do e-mail.</p>
  </form>
@@ -1073,11 +1073,12 @@ async function start(session){
 async function doLogout(){if(!sb)return;await sb.auth.signOut();if(chan)sb.removeChannel(chan);chan=null;uid=null;col=null;
  S={gigs:{},contacts:{},casas:{},blocks:{},cfg:null};try{localStorage.removeItem(LK);localStorage.removeItem('gabredj:uid')}catch(e){}
  location.hash='inicio';render();$('#login').classList.add('on')}
-$('#lf').onsubmit=async e=>{e.preventDefault();const em=$('#lEmail').value.trim(),pw=$('#lPass').value,m=$('#lMsg');
+try{const le=localStorage.getItem('bookou:email');if(le)$('#lEmail').value=le}catch(e){}
+$('#lf').onsubmit=async e=>{e.preventDefault();const em=$('#lEmail').value.trim(),pw=$('#lPass').value,m=$('#lMsg');try{localStorage.setItem('bookou:email',em)}catch(e){}
  if(!/^\S+@\S+\.\S+$/.test(em)){m.textContent='Digite um e-mail válido.';return}
  if(!sb){m.textContent='Configuração do Supabase ausente (config.js).';return}
  m.textContent=pw?'Entrando…':'Enviando…';
- if(pw){const {error}=await sb.auth.signInWithPassword({email:em,password:pw});m.textContent=error?(/invalid/i.test(error.message)?'E-mail ou senha errados.':'Não deu: '+error.message):'';return}
+ if(pw){const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(!error&&window.PasswordCredential){try{navigator.credentials.store(new PasswordCredential({id:em,password:pw}))}catch(e){}}m.textContent=error?(/invalid/i.test(error.message)?'E-mail ou senha errados.':'Não deu: '+error.message):'';return}
  const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});
  m.textContent=error?(/rate limit/i.test(error.message)?'Muitos e-mails em pouco tempo. Espere um pouco ou entre com senha.':'Não deu: '+error.message):'Pronto! Abra o link que chegou em '+em+' neste mesmo aparelho.'};
 if(window.supabase&&CFG.supabaseUrl&&CFG.supabaseKey){
