@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gabre DJ · Agenda</title>
+<title>Bookou · agenda de DJ</title>
 <meta name="theme-color" content="#170c12">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
@@ -39,7 +39,10 @@ h2{font-size:clamp(30px,5vw,40px)}h3{font-size:22px}
 .top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--ln)}
 .top-in{max-width:1180px;margin:auto;display:flex;align-items:center;gap:14px;padding:10px max(4vw,14px)}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
-.brand b{font-family:var(--hd);font-size:26px;font-weight:800;letter-spacing:.02em}
+.wm{font-family:var(--hd);font-weight:800;font-size:30px;line-height:1;display:inline-flex;align-items:baseline;letter-spacing:.01em;color:var(--ink)}
+.wm .o{display:inline-block;width:.5em;height:.5em;border-radius:50%;margin:0 .04em;background:radial-gradient(circle,var(--ac) 0 22%,#0b0609 23% 28%,#3a2330 29% 36%,#0b0609 37% 100%);box-shadow:inset 0 0 0 1px #5a3a48;animation:spin 3.2s linear infinite}
+.wm .o+.o{animation-direction:reverse}
+.wm em{font-style:normal;color:var(--ac)}
 .disc{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,var(--ac) 0 18%,#0b0609 19% 23%,#3a2330 24% 30%,#0b0609 31% 100%);box-shadow:inset 0 0 0 1px #5a3a48;animation:spin 6s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .sync{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mu);margin-left:auto}
@@ -61,12 +64,12 @@ h2{font-size:clamp(30px,5vw,40px)}h3{font-size:22px}
  .tabs a{flex-direction:column;gap:2px;font-size:11px;padding:6px 4px;border:0;flex:1;min-height:52px;justify-content:center}
  .tabs a svg{width:22px;height:22px}
  .tabs a[aria-current]{color:var(--ac)}
- .brand b{font-size:22px}.top .addtop span{display:none}
+ .wm{font-size:26px}.top .addtop span{display:none}
 }
 </style>
 <header class="top">
  <div class="top-in">
-  <a class="brand" href="#inicio"><span class="disc" aria-hidden="true"></span><b>Gabre DJ</b></a>
+  <a class="brand" href="#inicio" aria-label="Bookou, início"><span class="wm" aria-hidden="true">b<i class="o"></i><i class="o"></i>kou</span></a>
   <span class="sync" id="sync" data-s="wait"><i></i><span>Conectando…</span></span>
   <button class="btn pri addtop" id="addTop" aria-label="Nova gig">+ <span>Nova gig</span></button>
  </div>
@@ -352,7 +355,7 @@ code{background:var(--s2);padding:1px 5px;border-radius:5px;font-size:13px;overf
 .login{position:fixed;inset:0;z-index:80;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px}
 .login.on{display:flex}
 .login .box{width:min(420px,100%);display:flex;flex-direction:column;gap:14px}
-.login h1{font-size:56px}.login .disc{width:64px;height:64px}
+.login .wm{font-size:clamp(72px,20vw,104px)}.login .tag{font-family:var(--hd);font-weight:800;font-size:28px;line-height:1.1;margin:4px 0 0}.login .tag em{font-style:normal;color:var(--ac)}
 .acw{position:relative}
 .ac{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--s2);border:1px solid var(--ln);border-radius:12px;z-index:5;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.45)}
 .ac button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--ln);padding:10px 12px;cursor:pointer;min-height:44px}
@@ -363,9 +366,9 @@ code{background:var(--s2);padding:1px 5px;border-radius:5px;font-size:13px;overf
 .gm-style .gm-style-iw-c{color:#170c12}
 </style>
 <div class="login" id="login"><div class="box">
- <span class="disc" aria-hidden="true"></span>
- <h1>Gabre DJ</h1>
- <p class="mu" style="margin:0">Sua agenda de gigs, casas e grana. Entre com seu e-mail: mandamos um link de acesso, sem senha.</p>
+ <h1 class="wm" aria-label="Bookou">b<i class="o"></i><i class="o"></i>kou</h1>
+ <p class="tag">Fechou a data? <em>Bookou.</em></p>
+ <p class="mu" style="margin:0">Agenda, casas, cachês e contatos do DJ num lugar só. Entre com seu e-mail: mandamos um link de acesso, sem senha.</p>
  <form id="lf" novalidate style="display:flex;flex-direction:column;gap:10px">
   <input class="inp" id="lEmail" type="email" autocomplete="email" placeholder="seu@email.com" required>
   <button class="btn pri">Receber link de acesso</button>
